@@ -2080,15 +2080,16 @@ function cache(EnumCacheGroups|string $connector, bool $allow_alternate_connecto
 /**
  * Returns the system SQL database object
  *
- * @param ConnectorInterface|string|null $connector
- * @param bool                           $use_database
- * @param bool                           $connect
+ * @param ConnectorInterface|string|null $connector    ["system"] The name of the connector to return. NULL defaults to "system"
+ * @param bool                           $connect      [true]     If true, will automatically connect to the database service configured in the requested
+ *                                                                connector
+ * @param bool                           $use_database [true]     If true, will automatically use the database configured in the requested connector
  *
  * @return SqlInterface
  */
-function sql(ConnectorInterface|string|null $connector = 'system', bool $use_database = true, bool $connect = true): SqlInterface
+function sql(ConnectorInterface|string|null $connector = 'system', bool $connect = true, bool $use_database = true): SqlInterface
 {
-    return Databases::getSql($connector, $use_database, $connect);
+    return Databases::getSql($connector, $connect, $use_database);
 }
 
 
