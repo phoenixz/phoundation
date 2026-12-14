@@ -1161,10 +1161,10 @@ class Core implements CoreInterface
                             Core::processUncaughtWebException($e, $state);
                     }
 
-                } catch (SqlTableDoesNotExistException $e) {
+                } catch (SqlTableDoesNotExistException $f) {
                     // The required tables to register the incident apparently do not (yet) exist. Check if the database is initialized
                     if (sql('system')->getColumn('SHOW TABLES LIKE "core_versions"')) {
-                        throw $e;
+                        throw $f;
                     }
 
                     // continue normal exception handling flow
@@ -3542,7 +3542,13 @@ class Core implements CoreInterface
                 }
 
                 if (!Debug::isEnabled()) {
-                    if (sql(connect: false)->isConnected()) {
+                    if (!sql(connect: false)->isConnected()) {
+                        Log::error(ts('Not sending notifications for failed uncaught exception handling, the system database is not available'), 10);
+
+                    } elseif (!Incident::canNotify()) {
+                        Log::error(ts('Not sending notifications for failed uncaught exception handling, init is running and the system database is not yet up to date enough for notifications'), 10);
+
+                    } else {
                         Notification::new()
                             ->setException($f)
                             ->send();
@@ -3550,8 +3556,6 @@ class Core implements CoreInterface
                         Notification::new()
                             ->setException($e)
                             ->send();
-                    } else {
-                        Log::error(ts('Not sending notifications for failed uncaught exception handling, the system database is not available'), 10);
                     }
 
                     Core::executeUncaughtExceptionSystemPage(500, $e);

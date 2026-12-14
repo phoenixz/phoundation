@@ -1077,7 +1077,17 @@ return;
      */
     public static function getMaximumVersion(): int
     {
-        return sql()->getColumn('SELECT MAX(`version`) AS `max` FROM `core_versions`');
+        if (!sql()->getCurrentDatabase()) {
+            // No database selected (yet), so there are no versions either
+            return 0;
+        }
+
+        if (!sql()->getRow('SHOW TABLES LIKE "core_versions"')) {
+            // The versions table does not exist (yet), so there are no versions either
+            return 0;
+        }
+
+        return (int) sql()->getColumn('SELECT MAX(`version`) AS `max` FROM `core_versions`');
     }
 
 

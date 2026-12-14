@@ -340,6 +340,12 @@ abstract class Updates implements UpdatesInterface
     protected function versionsTableExists(): bool
     {
         if (!isset($this->versions_exists)) {
+            if (!sql()->getCurrentDatabase()) {
+                // No database selected (yet), so the versions table cannot exist. Do not cache, the database may be
+                // selected later
+                return false;
+            }
+
             $this->versions_exists = (bool) sql()->getRow('SHOW TABLES LIKE "core_versions"');
         }
 

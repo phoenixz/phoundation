@@ -501,9 +501,10 @@ class Library implements LibraryInterface
             $this->updates->init($comments);
 
         } catch (Throwable $e) {
-            throw new LibrariesInitException(tr('Failed to initialize library ":library" with version ":version"', [
-                ':version' => $this->getVersion(),
-                ':library' => $this->getName()
+            throw new LibrariesInitException(tr('Failed to initialize library ":library" to init version ":init_version" (library code version ":version"). Fix the problem and re-run init, it will continue from this init version', [
+                ':init_version' => $this->updates->getNextInitVersion(),
+                ':version'      => $this->getVersion(),
+                ':library'      => $this->getName()
             ]), $e);
         }
 
