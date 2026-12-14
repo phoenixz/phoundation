@@ -88,15 +88,11 @@ trait TraitIterator
      */
     public function valid(): bool
     {
-        $key    = key($this->source);
-        $exists = array_key_exists($key, $this->source);
-
-        if (!$exists) {
+        if ($this->key() === null) {
             return false;
         }
 
-        // We are okay!
-        return true;
+        return array_key_exists($this->key(),$this->source);
     }
 
 
