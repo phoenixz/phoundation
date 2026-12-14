@@ -1705,7 +1705,6 @@ class PhoPathCore implements PhoPathInterface
                 try {
                     $r          = finfo_open(FILEINFO_MIME_TYPE); // return mime type ala mimetype extension
                     $this->mime = finfo_file($r, $this->source);
-                    finfo_close($r);
 
                 } catch (Throwable $e) {
                     // We failed to get mimetype data. Find out why and throw exception

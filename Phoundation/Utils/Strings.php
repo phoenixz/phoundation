@@ -211,7 +211,7 @@ class Strings extends Utils
             return false;
         }
 
-        return (boolean) preg_match("/^([adObis]:|N;)/u", (string) $source);
+        return (bool) preg_match("/^([adObis]:|N;)/u", (string) $source);
     }
 
 

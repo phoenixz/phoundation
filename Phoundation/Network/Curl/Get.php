@@ -149,7 +149,6 @@ class Get extends Curl
             }
 
             unset($this->cookie_file);
-            curl_close($this->curl);
         }
 
         if ($this->cache_timeout) {

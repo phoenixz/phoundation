@@ -44,7 +44,7 @@ class Pgrep extends Command
                 return null;
             }
 
-            return (integer) $output;
+            return (int) $output;
 
         } catch (ProcessFailedException $e) {
             static::handleException('pgrep', $e);

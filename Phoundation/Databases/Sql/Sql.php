@@ -258,7 +258,8 @@ class Sql implements SqlInterface
     public function getCurrentDatabase(): ?string
     {
         if ($this->isConnected()) {
-            return $this->getColumn('SELECT DATABASE();') ?: $this->database;
+            // Trust the server: if no database is selected, don't fall back on what we think is selected
+            return $this->getColumn('SELECT DATABASE();') ?: null;
         }
 
         return $this->database;
@@ -1069,8 +1070,8 @@ showdie($e);
 
             Log::printr($this->configuration['attributes'], 2, echo_header: false);
 
-            // Yay, we are using the database!
-            $this->database = $this->configuration['database'];
+            // Yay, we are using the database! (Only if we actually connected with it selected)
+            $this->database = ($use_database and $this->configuration['database']) ? $this->configuration['database'] : null;
 
             if ($this->configuration['timezones_name']) {
                 // Try to set MySQL timezone
