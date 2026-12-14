@@ -867,7 +867,7 @@ class Connector extends DataEntry implements ConnectorInterface
         switch ($configuration['driver']) {
             case 'mysql':
                 // Is the MySQL driver available?
-                if (!defined('PDO::MYSQL_ATTR_USE_BUFFERED_QUERY')) {
+                if (!defined('\Pdo\Mysql::ATTR_USE_BUFFERED_QUERY')) {
                     // Whelp, MySQL library is not available
                     throw new PhpModuleNotAvailableException('Could not find the "MySQL" library for PDO. To install this on Ubuntu derivatives, please type "sudo apt install php-mysql');
                 }
@@ -888,11 +888,11 @@ class Connector extends DataEntry implements ConnectorInterface
                 $configuration['attributes'] = Arrays::convertKeysToUppercase(array_get_safe($configuration, 'attributes', []));
 
                 // Apply MySQL specific requirements that always apply
-                $configuration['attributes']['PDO::MYSQL_ATTR_USE_BUFFERED_QUERY'] = (bool) $this->getBuffered();
-                $configuration['attributes']['PDO::ATTR_PERSISTENT']               = (array_get_safe($configuration['attributes'], 'PDO::ATTR_PERSISTENT', false) or $configuration['persistent']);
-                $configuration['attributes']['PDO::MYSQL_ATTR_INIT_COMMAND']       = $command;
-                $configuration['attributes']['PDO::ATTR_ERRMODE']                  = PDO::ERRMODE_EXCEPTION;
-                $configuration['attributes']['PDO::ATTR_CASE']                     = PDO::CASE_LOWER;
+                $configuration['attributes']['\Pdo\Mysql::ATTR_USE_BUFFERED_QUERY'] = (bool) $this->getBuffered();
+                $configuration['attributes']['PDO::ATTR_PERSISTENT']                = (array_get_safe($configuration['attributes'], 'PDO::ATTR_PERSISTENT', false) or $configuration['persistent']);
+                $configuration['attributes']['\Pdo\Mysql::ATTR_INIT_COMMAND']       = $command;
+                $configuration['attributes']['PDO::ATTR_ERRMODE']                   = PDO::ERRMODE_EXCEPTION;
+                $configuration['attributes']['PDO::ATTR_CASE']                      = PDO::CASE_LOWER;
 
                 if ($this->getConnectTimeout()) {
                     $configuration['attributes']['PDO::ATTR_TIMEOUT'] = $this->getConnectTimeout();

@@ -150,10 +150,11 @@ class Databases
     /**
      * Returns a database object for the specified database connector
      *
-     * @param ConnectorInterface|string $connector
+     * @param ConnectorInterface|string $connector    ["system"] The name of the connector to return
      * @param string                    $class
-     * @param bool                      $connect
-     * @param bool                      $use_database
+     * @param bool                      $connect      [true]     If true, will automatically connect to the database service configured in the requested
+     *                                                           connector
+     * @param bool                      $use_database [true]     If true, will automatically use the database configured in the requested connector
      *
      * @return SqlInterface|RedisInterface|MemcachedInterface|MongoDb|FileDb|NullDb|ElasticSearchInterface
      */
@@ -170,7 +171,9 @@ class Databases
         // The requested connector already exists in the list. If we have $connect = true, make sure that that current connector is connected to its database!
         $_return = Databases::$databases[$connector_name];
 
+        // Upon returning the connector, should it already have established a connection to the database? If so, ensure connection here.
         if ($connect) {
+            // The ->connect() method of each database driver should in principle check if already connected before trying to connect, check anyway in case.
             if (!$_return->isConnected()) {
                 $_return->connect();
             }
@@ -211,13 +214,14 @@ class Databases
     /**
      * Access SQL database connectors
      *
-     * @param ConnectorInterface|string|null $connector
-     * @param bool                           $connect
-     * @param bool                           $use_database
+     * @param ConnectorInterface|string|null $connector    [null] The name of the connector to return. NULL defaults to "system"
+     * @param bool                           $connect      [true] If true, will automatically connect to the database service configured in the requested
+     *                                                            connector
+     * @param bool                           $use_database [true] If true, will automatically use the database configured in the requested connector
      *
      * @return SqlInterface
      */
-    public static function getSql(ConnectorInterface|string|null $connector = 'system', bool $connect = true, bool $use_database = true): SqlInterface
+    public static function getSql(ConnectorInterface|string|null $connector = null, bool $connect = true, bool $use_database = true): SqlInterface
     {
         if (!$connector) {
             // Default to system connector

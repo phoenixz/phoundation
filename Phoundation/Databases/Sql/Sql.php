@@ -210,17 +210,6 @@ class Sql implements SqlInterface
 
 
     /**
-     * Returns the name of the database that currently is in use by this database object
-     *
-     * @return string|null
-     */
-    public function getDatabase(): ?string
-    {
-        return $this->database;
-    }
-
-
-    /**
      * Returns the hostname of the server that this object is connected to
      *
      * @return string|null
@@ -228,6 +217,17 @@ class Sql implements SqlInterface
     public function getHostname(): ?string
     {
         return $this->configuration['hostname'];
+    }
+
+
+    /**
+     * Returns the name of the database that currently is in use by this database object
+     *
+     * @return string|null
+     */
+    public function getDatabase(): ?string
+    {
+        return $this->database;
     }
 
 
@@ -243,6 +243,69 @@ class Sql implements SqlInterface
     {
         $this->database = $database;
         return $this;
+    }
+
+
+    /**
+     * Returns what database currently is selected
+     *
+     * This method will return the database that is currently used. If the database connector is connected to the server it will try to get the database that is
+     * currently selected on the server. If the server has no database selected (maybe it does not yet exist) or if the connector is not connected to a server
+     * at all, then the current database according to this class (the internal database name) will be returned
+     *
+     * @return string|null
+     */
+    public function getCurrentDatabase(): ?string
+    {
+        if ($this->isConnected()) {
+            return $this->getColumn('SELECT DATABASE();') ?: $this->database;
+        }
+
+        return $this->database;
+    }
+
+
+    /**
+     * Returns information about the specified database
+     *
+     * @param string $database
+     *
+     * @return array
+     */
+    public function getDatabaseInformation(string $database): array
+    {
+        $return = $this->getRow('SELECT  `databases`.`id`,
+                                            `databases`.`servers_id`,
+                                            `databases`.`status`,
+                                            `databases`.`replication_status`,
+                                            `databases`.`name` AS `database`,
+                                            `databases`.`error`,
+       
+                                            `servers`.`id` AS `servers_id`,
+                                            `servers`.`hostname`,
+                                            `servers`.`port`,
+                                            `servers`.`replication_status` AS `servers_replication_status`,
+       
+                                            `database_accounts`.`username`      AS `replication_db_user`,
+                                            `database_accounts`.`password`      AS `replication_db_password`,
+                                            `database_accounts`.`root_password` AS `root_db_password`
+       
+                                  FROM      `databases`
+       
+                                  LEFT JOIN `servers`
+                                  ON        `servers`.`id`           = `databases`.`servers_id`
+       
+                                  LEFT JOIN `database_accounts`
+                                  ON        `database_accounts`.`id` = `servers`.`database_accounts_id`
+       
+                                  WHERE     `databases`.`id`         = :name
+                                  OR        `databases`.`name`       = :name', [':name' => $database]);
+
+        if (!$return) {
+            throw new SqlException(tr('Specified database ":database" does not exist', [':database' => $database]));
+        }
+
+        return $return;
     }
 
 
@@ -454,6 +517,8 @@ class Sql implements SqlInterface
             return $query;
 
         } catch (Throwable $e) {
+show($query);
+showdie($e);
             // Failure is probably that one of the $execute array values is not scalar
             if (isset($timer)) {
                 $timer->stop(true);
@@ -1915,6 +1980,7 @@ class Sql implements SqlInterface
      * @param string     $column
      *
      * @return int
+     * @todo Rewrite
      */
     public function count(string $table, string $where = '', ?array $execute = null, string $column = '`id`'): int
     {
@@ -1948,61 +2014,6 @@ class Sql implements SqlInterface
         ]);
 
         return $count;
-    }
-
-
-    /**
-     * Returns what database currently is selected
-     *
-     * @return string|null
-     */
-    public function getCurrentDatabase(): ?string
-    {
-        return $this->getColumn('SELECT DATABASE() AS `database` FROM DUAL;');
-    }
-
-
-    /**
-     * Returns information about the specified database
-     *
-     * @param string $database
-     *
-     * @return array
-     */
-    public function getDatabaseInformation(string $database): array
-    {
-        $return = $this->getRow('SELECT  `databases`.`id`,
-                                            `databases`.`servers_id`,
-                                            `databases`.`status`,
-                                            `databases`.`replication_status`,
-                                            `databases`.`name` AS `database`,
-                                            `databases`.`error`,
-       
-                                            `servers`.`id` AS `servers_id`,
-                                            `servers`.`hostname`,
-                                            `servers`.`port`,
-                                            `servers`.`replication_status` AS `servers_replication_status`,
-       
-                                            `database_accounts`.`username`      AS `replication_db_user`,
-                                            `database_accounts`.`password`      AS `replication_db_password`,
-                                            `database_accounts`.`root_password` AS `root_db_password`
-       
-                                  FROM      `databases`
-       
-                                  LEFT JOIN `servers`
-                                  ON        `servers`.`id`           = `databases`.`servers_id`
-       
-                                  LEFT JOIN `database_accounts`
-                                  ON        `database_accounts`.`id` = `servers`.`database_accounts_id`
-       
-                                  WHERE     `databases`.`id`         = :name
-                                  OR        `databases`.`name`       = :name', [':name' => $database]);
-
-        if (!$return) {
-            throw new SqlException(tr('Specified database ":database" does not exist', [':database' => $database]));
-        }
-
-        return $return;
     }
 
 

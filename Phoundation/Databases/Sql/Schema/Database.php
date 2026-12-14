@@ -22,6 +22,7 @@ use Phoundation\Data\Interfaces\IteratorInterface;
 use Phoundation\Databases\Export;
 use Phoundation\Databases\Import;
 use Phoundation\Databases\Sql\Exception\SqlException;
+use Phoundation\Databases\Sql\Exception\SqlNoDatabaseSelectedException;
 use Phoundation\Databases\Sql\Exception\SqlTableDoesNotExistException;
 use Phoundation\Databases\Sql\Schema\Interfaces\DatabaseInterface;
 use Phoundation\Databases\Sql\Schema\Interfaces\TableInterface;
@@ -61,7 +62,7 @@ class Database extends SchemaAbstract implements DatabaseInterface
      */
     public function getName(): ?string
     {
-        return $this->getName();
+        return $this->getSqlObject()->getCurrentDatabase();
     }
 
 
@@ -119,12 +120,19 @@ class Database extends SchemaAbstract implements DatabaseInterface
     /**
      * Returns if the database exists in the database or not
      *
+     * @param string|null $name [null] The database name to check for. If not specified, the current database will be used instead.
      * @return bool
      */
-    public function exists(): bool
+    public function exists(?string $name = null): bool
     {
+        $name = $name ?: $this->getName();
+
+        if ($name === null) {
+            throw new SqlNoDatabaseSelectedException('Cannot check if database exists, no database selected or specified');
+        }
+
         // If this query returns nothing, the database does not exist. If it returns anything, it does exist.
-        return (bool) $this->getSqlObject()->getRow('SHOW DATABASES LIKE :name', [':name' => $this->getName()]);
+        return (bool) $this->getSqlObject()->getRow('SHOW DATABASES LIKE :name', [':name' => $name]);
     }
 
 
