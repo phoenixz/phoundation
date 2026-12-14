@@ -314,8 +314,11 @@ class MySql extends Command
     /**
      * Import all timezones in MySQL
      *
-     * @note: This was designed for Ubuntu Linux, and currently any support for other operating systems is NON-EXISTENT
-     *        I will gladly add support later if I ever have time
+     * @note This was designed for Ubuntu Linux, and currently any support for other operating systems is NON-EXISTENT I will gladly add support later if I ever
+     *       have time
+     *
+     * @hote This requires the command "mysql_tzinfo_to_sql" to be available on the system. On Ubuntu, ensure that either the package mariadb-client-compat or
+     *       the package mysql-server-core is installed
      *
      * @param string $password
      *

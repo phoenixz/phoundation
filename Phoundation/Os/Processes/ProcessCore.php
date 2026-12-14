@@ -400,7 +400,6 @@ abstract class ProcessCore implements ProcessInterface
 
         // Background commands get some extra options around
         if ($pipe) {
-throw new UnderConstructionException();
 // TODO Something is missing here and there isn't even a comment on what is missing?
         } else {
             if ($this->use_run_file) {
