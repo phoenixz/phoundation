@@ -233,7 +233,7 @@ class Import extends \Phoundation\Developer\Project\Import
             'name'       => 'geonames',
             'user'       => $config['user'],
             'pass'       => $config['pass'],
-            'attributes' => [PDO::MYSQL_ATTR_LOCAL_INFILE => true],
+            'attributes' => [Pdo\Mysql::ATTR_LOCAL_INFILE => true],
         ]);
 
         // Create database
