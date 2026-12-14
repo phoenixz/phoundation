@@ -1192,7 +1192,7 @@ class Core implements CoreInterface
             exit('exception before platform detection');
 
         } catch (Throwable $g) {
-            Core::uncaughtExceptionHandlerCrash($e, isset_get($f), $g);
+            Core::processUncaughtExceptionHandlerCrash($e, isset_get($f), $g);
         }
     }
 
@@ -1257,7 +1257,7 @@ class Core implements CoreInterface
      *
      * @return never
      */
-    #[NoReturn] protected static function uncaughtExceptionHandlerCrash(Throwable $e, ?Throwable $f, Throwable $g): never
+    #[NoReturn] protected static function processUncaughtExceptionHandlerCrash(Throwable $e, ?Throwable $f, Throwable $g): never
     {
         // Well, we tried. Here we just give up all together. Just try to log to error_log, then exit the process
         try {

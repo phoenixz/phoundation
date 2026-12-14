@@ -244,9 +244,7 @@ class Libraries
      */
     protected static function ensureSystemsDatabaseAccessible(): void
     {
-        $exists = sql('system', false)->getSchemaObject(false)
-                                                          ->getDatabaseObject(use: false)
-                                                              ->exists();
+        $exists = sql('system', false)->getSchemaObject(false)->getDatabaseObject(use: false)->exists();
 
         if (!$exists) {
             sql('system', false)
