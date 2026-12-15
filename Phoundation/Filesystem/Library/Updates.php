@@ -29,7 +29,7 @@ class Updates extends \Phoundation\Core\Libraries\Updates
      */
     public function version(): string
     {
-        return '0.8.2';
+        return '0.8.3';
     }
 
 
@@ -261,6 +261,20 @@ class Updates extends \Phoundation\Core\Libraries\Updates
                 $_table->getAlterObject()->dropIndex('file_status', true)
                                 ->addIndex('UNIQUE KEY `file_status` (`file` (128), `status`)');
             }
+
+        })->addUpdate('0.8.3', function () {
+            // Extensions are stored without leading dot (see PhoMimetype::setExtension() and PhoPath::getExtension()), but init 0.8.1 inserted ".nfo". Remove
+            // dotted entries that already have a dotless equivalent, then fix the rest
+            sql()->query('DELETE `dotted`
+                          FROM   `filesystem_mimetypes` AS `dotted`
+                          JOIN   `filesystem_mimetypes` AS `dotless`
+                          ON     `dotless`.`extension` = SUBSTRING(`dotted`.`extension`, 2)
+                          AND    `dotless`.`mimetype`  = `dotted`.`mimetype`
+                          WHERE  `dotted`.`extension` LIKE ".%"');
+
+            sql()->query('UPDATE `filesystem_mimetypes`
+                          SET    `extension` = SUBSTRING(`extension`, 2)
+                          WHERE  `extension` LIKE ".%"');
         });
     }
 }

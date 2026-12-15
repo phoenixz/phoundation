@@ -16,12 +16,14 @@ declare(strict_types=1);
 
 namespace Phoundation\Filesystem\Mimetypes;
 
+use Phoundation\Core\Core;
 use Phoundation\Core\Log\Log;
 use Phoundation\Exception\PhoException;
 use Phoundation\Filesystem\PhoFile;
 use Phoundation\Filesystem\PhoRestrictions;
 use Phoundation\Security\Incidents\Incident;
 use Phoundation\Utils\Arrays;
+use Phoundation\Utils\Seo;
 use Phoundation\Utils\Strings;
 
 
@@ -80,7 +82,34 @@ class PhoMimetypesInit
                 $mimetype  = trim($type[1]);
                 $priority  = (int) trim((string) isset_get($type[2], 0));
 
-                if (PhoMimetype::notExists(['extension' => $extension, 'mimetype' => $mimetype])) {
+                if (Core::inInitState()) {
+                    // During init, the filesystem_mimetypes table may be at an older structure than the PhoMimetype
+                    // DataEntry requires (for example, without modified_on), so use manual queries. The values written
+                    // are the same as PhoMimetype would write
+                    $exists = sql()->getColumn('SELECT `id` 
+                                                FROM   `filesystem_mimetypes` 
+                                                WHERE  `extension` = :extension 
+                                                AND    `mimetype`  = :mimetype', [
+                        ':extension' => $extension,
+                        ':mimetype'  => $mimetype,
+                    ]);
+
+                    if (!$exists) {
+                        sql()->insert('filesystem_mimetypes', [
+                            'name'           => $mimetype,
+                            'seo_name'       => Seo::unique($mimetype, 'filesystem_mimetypes'),
+                            'extension'      => $extension,
+                            'mimetype'       => $mimetype,
+                            'primary_part'   => Strings::until($mimetype, '/'),
+                            'secondary_part' => Strings::from($mimetype, '/'),
+                            'priority'       => $priority,
+                        ]);
+
+                        $count++;
+                        Log::dot();
+                    }
+
+                } elseif (PhoMimetype::notExists(['extension' => $extension, 'mimetype' => $mimetype])) {
                     PhoMimetype::new()
                                ->setExtension($extension)
                                ->setName($mimetype)
