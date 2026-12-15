@@ -635,6 +635,68 @@ class Library implements LibraryInterface
 
 
     /**
+     * Returns the init version from which the database structure of this library meets the requirements of its
+     * DataEntry objects
+     *
+     * @return string|null
+     */
+    public function getDataEntryAvailableFromVersion(): ?string
+    {
+        return $this->updates?->getDataEntryAvailableFromVersion();
+    }
+
+
+    /**
+     * Returns true if the database version of this library is equal to or higher than the specified version
+     *
+     * Returns false if the database version could not be determined. This method may be called while an exception is
+     * being handled, so it will not throw exceptions itself
+     *
+     * @param string $version
+     *
+     * @return bool
+     */
+    public function reachedVersion(string $version): bool
+    {
+        try {
+            return version_compare((string) $this->getDatabaseVersion(), $version, '>=');
+
+        } catch (Throwable $e) {
+            Log::warning(ts('Failed to determine database version for library ":library", assuming it is too low. Error: :e', [
+                ':library' => $this->getName(),
+                ':e'       => $e->getMessage(),
+            ]));
+
+            return false;
+        }
+    }
+
+
+    /**
+     * Returns true if the database structure of this library supports its DataEntry objects
+     *
+     * Outside of init, this always returns true. During init, the tables of this library may still have an older
+     * structure than its DataEntry objects require, so this returns true only once the library has reached its
+     * DataEntry version (by default its code version, see Updates::getDataEntryAvailableFromVersion())
+     *
+     * @return bool
+     */
+    public function supportsDataEntries(): bool
+    {
+        if (!Core::inInitState()) {
+            return true;
+        }
+
+        if (!$this->updates) {
+            // This library has no init, so it has no database structure to wait for
+            return true;
+        }
+
+        return $this->reachedVersion($this->updates->getDataEntryAvailableFromVersion());
+    }
+
+
+    /**
      * Returns the size of all files in this library in bytes
      *
      * @return int

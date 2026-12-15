@@ -26,6 +26,15 @@ interface UpdatesInterface
 
 
     /**
+     * Returns the init version from which the database structure of this library meets the requirements of its
+     * DataEntry objects
+     *
+     * @return string
+     */
+    public function getDataEntryAvailableFromVersion(): string;
+
+
+    /**
      * Returns the current database version for this library
      *
      * @return string|null

@@ -179,6 +179,22 @@ abstract class Updates implements UpdatesInterface
 
 
     /**
+     * Returns the init version from which the database structure of this library meets the requirements of its
+     * DataEntry objects
+     *
+     * By default, this is the code version of this library, as DataEntry objects may only be used once the library has
+     * been fully initialized. Libraries whose DataEntry objects must be usable earlier during init (core, security,
+     * notifications) override this method and return the hardcoded init version from which this is possible
+     *
+     * @return string
+     */
+    public function getDataEntryAvailableFromVersion(): string
+    {
+        return $this->getCodeVersion();
+    }
+
+
+    /**
      * Registers the specified version and the function containing all tasks that should be executed to get to that
      * version
      *

@@ -101,6 +101,33 @@ interface LibraryInterface
 
 
     /**
+     * Returns the init version from which the database structure of this library meets the requirements of its
+     * DataEntry objects
+     *
+     * @return string|null
+     */
+    public function getDataEntryAvailableFromVersion(): ?string;
+
+
+    /**
+     * Returns true if the database version of this library is equal to or higher than the specified version
+     *
+     * @param string $version
+     *
+     * @return bool
+     */
+    public function reachedVersion(string $version): bool;
+
+
+    /**
+     * Returns true if the database structure of this library supports its DataEntry objects
+     *
+     * @return bool
+     */
+    public function supportsDataEntries(): bool;
+
+
+    /**
      * Returns the size of all files in this library in bytes
      *
      * @return int

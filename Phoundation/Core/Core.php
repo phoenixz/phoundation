@@ -3546,7 +3546,7 @@ class Core implements CoreInterface
                         Log::error(ts('Not sending notifications for failed uncaught exception handling, the system database is not available'), 10);
 
                     } elseif (!Incident::canNotify()) {
-                        Log::error(ts('Not sending notifications for failed uncaught exception handling, init is running and the system database is not yet up to date enough for notifications'), 10);
+                        Log::error(ts('Not sending notifications for failed uncaught exception handling, notifications are currently not available'), 10);
 
                     } else {
                         Notification::new()
