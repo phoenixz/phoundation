@@ -16,10 +16,12 @@ declare(strict_types=1);
 
 namespace Phoundation\Accounts\Users\Locale\Language;
 
+use Phoundation\Core\Core;
 use Phoundation\Core\Log\Log;
 use Phoundation\Filesystem\Enums\EnumFileOpenMode;
 use Phoundation\Filesystem\PhoFile;
 use Phoundation\Filesystem\PhoRestrictions;
+use Phoundation\Utils\Seo;
 use Phoundation\Utils\Strings;
 
 
@@ -88,14 +90,32 @@ class Import extends \Phoundation\Developer\Project\Import
 
             $line = explode("\t", $line);
 
-            // Import the language data into a language object and save.
-            Language::new()->setName(Strings::until(isset_get($line[0]), '('))
-                           ->setCode6391(isset_get($line[1]))
-                           ->setCode6392T(isset_get($line[2]))
-                           ->setCode6392B(isset_get($line[3]))
-                           ->setCode6393(substr(isset_get($line[4]), 0, 3))
-                           ->setDescription(isset_get($line[5]))
-                           ->save();
+            if (Core::inInitState()) {
+                // During init, the core_languages table may be at an older structure than the Language DataEntry
+                // requires (for example, without modified_on), so write with a manual query, using only the columns
+                // that exist since core init 0.0.8
+                $name = Strings::until(isset_get($line[0]), '(');
+
+                sql()->insert('core_languages', [
+                    'name'         => $name,
+                    'seo_name'     => Seo::unique(substr($name, 0, 128), 'core_languages'),
+                    'code_639_1'   => get_null(isset_get($line[1])),
+                    'code_639_2_t' => get_null(isset_get($line[2])),
+                    'code_639_2_b' => get_null(isset_get($line[3])),
+                    'code_639_3'   => get_null(substr(isset_get($line[4]), 0, 3)),
+                    'description'  => get_null(isset_get($line[5])),
+                ]);
+
+            } else {
+                // Import the language data into a language object and save.
+                Language::new()->setName(Strings::until(isset_get($line[0]), '('))
+                               ->setCode6391(isset_get($line[1]))
+                               ->setCode6392T(isset_get($line[2]))
+                               ->setCode6392B(isset_get($line[3]))
+                               ->setCode6393(substr(isset_get($line[4]), 0, 3))
+                               ->setDescription(isset_get($line[5]))
+                               ->save();
+            }
         }
 
         $file->close();

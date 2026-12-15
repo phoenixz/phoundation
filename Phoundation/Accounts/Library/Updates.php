@@ -865,18 +865,12 @@ class Updates extends \Phoundation\Core\Libraries\Updates
 
             Log::action(ts('Fixing table "accounts_users_rights" seo_name'));
 
-            $entries = sql()->query('SELECT `id`, `rights_id`, `name` FROM `accounts_users_rights`');
-
-            foreach ($entries as $entry) {
-                $right = Right::new()->load($entry['rights_id']);
-
-                sql()->update('accounts_users_rights', [
-                    'name'     => $right->getName(),
-                    'seo_name' => $right->getSeoName(),
-                ],            [
-                                  'id' => $entry['id'],
-                              ]);
-            }
+            // Manual query, during init the Right DataEntry may require columns that do not exist yet
+            sql()->query('UPDATE `accounts_users_rights`
+                          JOIN   `accounts_rights`
+                          ON     `accounts_rights`.`id`             = `accounts_users_rights`.`rights_id`
+                          SET    `accounts_users_rights`.`name`     = `accounts_rights`.`name`,
+                                 `accounts_users_rights`.`seo_name` = `accounts_rights`.`seo_name`');
 
         })->addUpdate('0.2.0', function () {
             // Add parents_id to roles table
