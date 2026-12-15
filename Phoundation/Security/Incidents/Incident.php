@@ -25,6 +25,7 @@ use Phoundation\Accounts\Users\Sessions\Session;
 use Phoundation\Accounts\Users\User;
 use Phoundation\Cli\CliCommand;
 use Phoundation\Core\Core;
+use Phoundation\Core\Libraries\Library;
 use Phoundation\Core\Exception\CoreReadonlyException;
 use Phoundation\Core\Log\Log;
 use Phoundation\Data\DataEntries\DataEntry;
@@ -315,6 +316,19 @@ class Incident extends DataEntryCore implements IncidentInterface
     {
         $severity = strtolower($this->getSeverity());
 
+        if (!Library::get('system/security')->supportsDataEntries()) {
+            // Init is running and the database version is too low for the Incident DataEntry (not all currently required columns are available yet). Writing
+            // would fail and hide the original problem, so log the incident instead
+            Log::warning(ts('Not saving Incident to database, init is running and library "system/security" has not yet reached init version ":version" which the Incident DataEntry requires. Logging incident ":title" instead: :body', [
+                ':version' => Library::get('system/security')->getDataEntryAvailableFromVersion(),
+                ':title'   => $this->getTitle(),
+                ':body'    => $this->getBody(),
+            ]));
+
+            $this->log($severity === 'notice' ? 'notice' : 'severe', $this->getDetails());
+            return $this;
+        }
+
         // Save the incident
         try {
             parent::save($force, $skip_validation, $comments);
@@ -343,7 +357,17 @@ class Incident extends DataEntryCore implements IncidentInterface
 
         // Notify anybody? If we notify somebody, logging is not required as the notification will log too
         if (isset($this->notify_roles)) {
-            $this->notify($severity, $details);
+            if (Library::get('system/notifications')->supportsDataEntries()) {
+                $this->notify($severity, $details);
+
+            } else {
+                // Init is running and the notifications table is too old for the Notification DataEntry. Log instead
+                Log::warning(ts('Not sending notification for Incident, init is running and library "system/notifications" has not yet reached init version ":version" which the Notification DataEntry requires. Logging incident instead', [
+                    ':version' => Library::get('system/notifications')->getDataEntryAvailableFromVersion(),
+                ]));
+
+                $this->log = 9;
+            }
         }
 
         // So no notifications, should we log this?
@@ -371,7 +395,7 @@ class Incident extends DataEntryCore implements IncidentInterface
 
             case 'low':
                 Log::notice(ts('Security notice (:id): :message', [
-                    ':id'      => $this->getId(),
+                    ':id'      => $this->getId(false) ?? '-',
                     ':message' => $this->getTitle(),
                 ]), (is_integer($this->log) ? $this->log : 3));
 
@@ -385,7 +409,7 @@ class Incident extends DataEntryCore implements IncidentInterface
 
             case 'medium':
                 Log::warning(ts('Registered incident ":id [:severity]" with title ":title" because: :body', [
-                    ':id'       => $this->getId(),
+                    ':id'       => $this->getId(false) ?? '-',
                     ':severity' => $severity,
                     ':title'    => $this->getTitle(),
                     ':body'     => $this->getBody(),
@@ -399,7 +423,7 @@ class Incident extends DataEntryCore implements IncidentInterface
 
             default:
                 Log::error(ts('Registered incident ":id [:severity]" with title ":title" because: :body', [
-                    ':id'       => $this->getId(),
+                    ':id'       => $this->getId(false) ?? '-',
                     ':severity' => $severity,
                     ':title'    => $this->getTitle(),
                     ':body'     => $this->getBody(),

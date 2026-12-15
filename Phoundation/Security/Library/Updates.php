@@ -32,6 +32,21 @@ class Updates extends \Phoundation\Core\Libraries\Updates
 
 
     /**
+     * Returns the init version from which the database structure of this library meets the requirements of its
+     * DataEntry objects
+     *
+     * Init version 0.8.0 added the modified_on and modified_by columns to security_incidents, required to register
+     * incidents during init
+     *
+     * @return string
+     */
+    public function getDataEntryAvailableFromVersion(): string
+    {
+        return '0.8.0';
+    }
+
+
+    /**
      * The list of version updates available for this library
      *
      * @return void
