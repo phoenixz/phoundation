@@ -357,14 +357,12 @@ class Incident extends DataEntryCore implements IncidentInterface
 
         // Notify anybody? If we notify somebody, logging is not required as the notification will log too
         if (isset($this->notify_roles)) {
-            if (Library::get('system/notifications')->supportsDataEntries()) {
+            if (static::canNotify()) {
                 $this->notify($severity, $details);
 
             } else {
-                // Init is running and the notifications table is too old for the Notification DataEntry. Log instead
-                Log::warning(ts('Not sending notification for Incident, init is running and library "system/notifications" has not yet reached init version ":version" which the Notification DataEntry requires. Logging incident instead', [
-                    ':version' => Library::get('system/notifications')->getDataEntryAvailableFromVersion(),
-                ]));
+                // Notifications are not available (see Incident::canNotify()), log instead
+                Log::warning(ts('Not sending notification for Incident, notifications are currently not available. Logging incident instead'));
 
                 $this->log = 9;
             }
@@ -376,6 +374,21 @@ class Incident extends DataEntryCore implements IncidentInterface
         }
 
         return $this;
+    }
+
+
+    /**
+     * Returns true if notifications can be sent
+     *
+     * Notifications require the "system/notifications" library to support its DataEntry objects, which during init is
+     * only the case once it reached the required init version. Later, other requirements (like available configuration)
+     * may be added here
+     *
+     * @return bool
+     */
+    public static function canNotify(): bool
+    {
+        return Library::get('system/notifications')->supportsDataEntries();
     }
 
 
