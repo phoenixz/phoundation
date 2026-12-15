@@ -2546,7 +2546,8 @@ class DataEntryCore extends EntryCore implements DataEntryInterface, IdentifierI
 
                 // If data was found, store all data in the object
                 $this->copyMetaDataToSource($source)
-                     ->copyValuesToSource($source, false);
+                     ->copyValuesToSource($source, false)
+                     ->ensureMetaId();
             }
 
         } catch (SqlTableDoesNotExistException $e) {
@@ -4748,15 +4749,61 @@ class DataEntryCore extends EntryCore implements DataEntryInterface, IdentifierI
             return null;
         }
 
-        $meta_id = $this->getTypesafe('int', 'meta_id');
+        $meta_id = $this->ensureMetaId()->getTypesafe('int', 'meta_id');
 
         if ($meta_id === null) {
-            throw new DataEntryException(tr('DataEntry ":id" does not have meta_id information', [
+            throw new DataEntryException(tr('DataEntry ":id" does not have meta_id information, and none could be generated', [
                 ':id' => $this->getLogId(),
             ]));
         }
 
         return new Meta($meta_id, $load);
+    }
+
+
+    /**
+     * Ensures that this DataEntry has a meta_id, generating and storing one if it is NULL
+     *
+     * Some system generated entries (for example, entries written with manual queries during init) have no meta_id. Any
+     * time such an entry is encountered, a meta entry is generated and stored so that over time all entries have one.
+     * This is skipped for new entries and in readonly mode. It works during init as well, as it only requires the meta
+     * and meta_history tables as created in "system/core" init version 0.0.2
+     *
+     * @return static
+     */
+    protected function ensureMetaId(): static
+    {
+        if ($this->getMetaId() !== null) {
+            // This entry already has a meta_id
+            return $this;
+        }
+
+        if ($this->isNew() or Core::getReadonly()) {
+            // New entries get their meta_id when they are saved, and in readonly mode we cannot write
+            return $this;
+        }
+
+        if (!$this->hasMetaColumn('meta_id')) {
+            // This DataEntry does not support meta information
+            return $this;
+        }
+
+        $meta_id = Meta::init(tr('Generated system entry'))->getId();
+
+        if (!$meta_id) {
+            // Meta system is disabled
+            return $this;
+        }
+
+        sql()->query('UPDATE `' . static::getTable() . '` 
+                      SET    `meta_id` = :meta_id 
+                      WHERE  `' . static::getIdColumn() . '` = :id 
+                      AND    `meta_id` IS NULL', [
+            ':meta_id' => $meta_id,
+            ':id'      => $this->getId(),
+        ]);
+
+        return $this->setMetaId($meta_id);
     }
 
 
