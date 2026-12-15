@@ -518,8 +518,6 @@ class Sql implements SqlInterface
             return $query;
 
         } catch (Throwable $e) {
-show($query);
-showdie($e);
             // Failure is probably that one of the $execute array values is not scalar
             if (isset($timer)) {
                 $timer->stop(true);
@@ -1071,7 +1069,7 @@ showdie($e);
             Log::printr($this->configuration['attributes'], 2, echo_header: false);
 
             // Yay, we are using the database! (Only if we actually connected with it selected)
-            $this->database = ($use_database and $this->configuration['database']) ? $this->configuration['database'] : null;
+            $this->database = $use_database ? get_null($this->configuration['database']) : null;
 
             if ($this->configuration['timezones_name']) {
                 // Try to set MySQL timezone
@@ -1109,16 +1107,14 @@ showdie($e);
             throw $e;
 
         } catch (Throwable $e) {
-            if (PLATFORM_CLI) {
-                switch (CliCommand::getExecutedPath()) {
-                    case 'system/init/drop':
-                        // no break
+            if ($e instanceof SqlUnknownDatabaseException) {
+                if (Core::inInitState()) {
+                    // The database does not exist yet. This is not an issue during init, which will create it.
+                    // Connect without selecting a database
+                    $this->pdo = null;
+                    $this->connect(false);
 
-                    case 'system/init/init':
-                        // This is not an issue, we are either dropping DB or initializing it.
-                        $this->connect(false);
-
-                        return $this;
+                    return $this;
                 }
             }
 

@@ -437,4 +437,26 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
         return $this;
     }
+
+
+    /**
+     * Returns the size in bytes for the table this object works on
+     *
+     * @return int
+     */
+    public function getSize(): int
+    {
+        return $this->_parent->getSize();
+    }
+
+
+    /**
+     * Returns the amount of rows in the table this object works on
+     *
+     * @return int
+     */
+    public function getCount(): int
+    {
+        return $this->_parent->getCount();
+    }
 }

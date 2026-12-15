@@ -152,12 +152,12 @@ class Table extends SchemaAbstract implements TableInterface
      */
     public function getSize(): int
     {
-        return sql()->getInteger('SELECT `data_length` + `index_length` AS `size_bytes` 
-                                  FROM   `information_schema`.`tables` 
-                                  WHERE  `table_schema` = :database 
-                                  AND    `table_name`   = :table', [
-                                      ':database' => $this->getDatabase(),
-                                      ':table'    => $this->getName()
+        return $this->getSqlObject()->getInteger('SELECT COALESCE(`DATA_LENGTH` + `INDEX_LENGTH`, 0) AS `size_bytes` 
+                                                  FROM   `INFORMATION_SCHEMA`.`TABLES` 
+                                                  WHERE  `TABLE_SCHEMA` = :database 
+                                                  AND    `TABLE_NAME`   = :table', [
+                                                      ':database' => $this->getDatabase(),
+                                                      ':table'    => $this->getName()
         ]);
     }
 
@@ -169,7 +169,8 @@ class Table extends SchemaAbstract implements TableInterface
      */
     public function getCount(): int
     {
-        return sql()->getInteger('SELECT COUNT(*) FROM `' . $this->getDatabase() . '`.`' . $this->getName() . '`');
+        return $this->getSqlObject()->getInteger('SELECT COUNT(*) 
+                                                  FROM   `' . $this->getDatabase() . '`.`' . $this->getName() . '`');
     }
 
 
@@ -226,17 +227,6 @@ class Table extends SchemaAbstract implements TableInterface
     {
         Log::warning(ts("Truncating table :table", [":table" => $this->name]));
         sql()->query("TRUNCATE `" . $this->name . "`");
-    }
-
-
-    /**
-     * Returns the number of records in this table
-     *
-     * @return int
-     */
-    public function getCount(): int
-    {
-        return sql()->getInteger("SELECT COUNT(*) as `count` FROM `" . $this->name . "`");
     }
 
 

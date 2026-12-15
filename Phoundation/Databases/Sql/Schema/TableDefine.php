@@ -302,4 +302,26 @@ class TableDefine extends SchemaAbstract implements TableDefineInterface
         $this->_sql->query($query);
         $this->_parent->reload();
     }
+
+
+    /**
+     * Returns the size in bytes for the table this object works on
+     *
+     * @return int
+     */
+    public function getSize(): int
+    {
+        return $this->_parent->getSize();
+    }
+
+
+    /**
+     * Returns the amount of rows in the table this object works on
+     *
+     * @return int
+     */
+    public function getCount(): int
+    {
+        return $this->_parent->getCount();
+    }
 }

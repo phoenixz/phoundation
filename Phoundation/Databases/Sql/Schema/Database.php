@@ -62,7 +62,8 @@ class Database extends SchemaAbstract implements DatabaseInterface
      */
     public function getName(): ?string
     {
-        return $this->getSqlObject()->getCurrentDatabase();
+        // This object represents a specific database, which may not (yet) exist or be selected
+        return $this->name;
     }
 
 
@@ -177,14 +178,9 @@ class Database extends SchemaAbstract implements DatabaseInterface
      */
     public function getTableObject(string $name): TableInterface
     {
-        // If we do not have this table yet, create it now
-        if (!array_key_exists($name, $this->getTables())) {
-            throw new SqlTableDoesNotExistException(ts('Cannot return Table object for table ":table", that table does not exist in database ":database"', [
-                ':table'    => $name,
-                ':database' => $this->getName()
-            ]));
-        }
-
+        // Always return a Table object, even if the table does not (yet) exist. Inits depend on this to drop and
+        // (re)create tables, which is what makes them safe to re-run. Use TableInterface::exists() to check if the
+        // table exists
         return new Table($name, $this->getSqlObject(), $this);
     }
 
@@ -305,10 +301,10 @@ class Database extends SchemaAbstract implements DatabaseInterface
     public function getTables(): array
     {
         if (empty($this->tables)) {
-            $this->tables = sql()->listKeyValue('SELECT   `TABLE_NAME` 
-                                                 FROM     `COLUMNS` 
-                                                 WHERE    `TABLE_SCHEMA` = :database 
-                                                 GROUP BY `TABLE_NAME`', [
+            $this->tables = sql()->listKeyValue('SELECT   `INFORMATION_SCHEMA`.`COLUMNS`.`TABLE_NAME` 
+                                                 FROM     `INFORMATION_SCHEMA`.`COLUMNS` 
+                                                 WHERE    `INFORMATION_SCHEMA`.`COLUMNS`.`TABLE_SCHEMA` = :database 
+                                                 GROUP BY `INFORMATION_SCHEMA`.`COLUMNS`.`TABLE_NAME`', [
                                                      ':database' => $this->name,
             ]);
         }
@@ -326,41 +322,42 @@ class Database extends SchemaAbstract implements DatabaseInterface
      */
     public function getTablesWithColumnObject(string $column): array
     {
-        return sql()->listKeyValue('SELECT `TABLE_NAME` 
+        return sql()->listKeyValue('SELECT `INFORMATION_SCHEMA`.`COLUMNS`.`TABLE_NAME` 
                                     FROM   `INFORMATION_SCHEMA`.`COLUMNS` 
-                                    WHERE  `COLUMN_NAME` = :column
-                                    AND    `TABLE_SCHEMA` = DATABASE()', [
+                                    WHERE  `INFORMATION_SCHEMA`.`COLUMNS``COLUMN_NAME` = :column
+                                    AND    `INFORMATION_SCHEMA`.`COLUMNS``TABLE_SCHEMA` = DATABASE()', [
                                         ':column' => $column,
         ]);
     }
 
 
     /**
-     * Returns the size in bytes for this table
+     * Returns the size in bytes for this database (data and indices of all its tables)
      *
      * @return int
      */
     public function getSize(): int
     {
-        return sql()->getInteger('SELECT `data_length` + `index_length` AS `size_bytes` 
-                                  FROM   `information_schema`.`tables` 
-                                  WHERE  `table_schema` = :database', [
-                                      ':database' => $this->getName()
+        return $this->getSqlObject()->getInteger('SELECT COALESCE(SUM(`DATA_LENGTH` + `INDEX_LENGTH`), 0) AS `size`
+                                                  FROM   `INFORMATION_SCHEMA`.`TABLES` 
+                                                  WHERE  `TABLE_SCHEMA` = :database', [
+                                                      ':database' => $this->getName()
         ]);
     }
 
 
     /**
-     * Returns the amount of rows in this table
+     * Returns the amount of tables in this database
      *
      * @return int
      */
     public function getCount(): int
     {
-        return sql()->getInteger('SELECT SUM(`table_rows`) 
-                                  FROM   `information_schema`.`tables`
-                                  WHERE  `table_schema` = :database', [
-                                      ':database' => $this->getName()
+        return $this->getSqlObject()->getInteger('SELECT COUNT(*) 
+                                                  FROM   `INFORMATION_SCHEMA`.`TABLES`
+                                                  WHERE  `TABLE_SCHEMA` = :database
+                                                  AND    `TABLE_TYPE`   = "BASE TABLE"', [
+                                                      ':database' => $this->getName()
         ]);
     }
 }
