@@ -26,9 +26,9 @@ use Phoundation\Utils\Strings;
 class TableAlter extends SchemaAbstract implements TableAlterInterface
 {
     /**
-     * Sets the table name
+     * Renames the table this object works on
      *
-     * @param string|null $name
+     * @param string|null $name The new name for the table
      *
      * @return static
      */
@@ -41,10 +41,10 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
             ]));
         }
 
-        $this->_sql->query('RENAME TABLE :from TO :to', [
-            ':from' => $this->name,
-            ':tp'   => $name,
-        ]);
+        // Table names cannot be bound as query parameters, so they are quoted with backticks instead
+        $name = Strings::cut($name, '`', '`', needles_required: false);
+
+        $this->_sql->query('RENAME TABLE `' . $this->name . '` TO `' . $name . '`');
 
         $this->name = $name;
         return $this;
@@ -52,12 +52,10 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Add the array of columns to the table
+     * Adds the specified columns to the table
      *
-     * @note This will clear the current columns array
-     *
-     * @param string|array $columns
-     * @param string       $after
+     * @param string|array $columns The column definitions to add, like "`name` varchar(64) NULL"
+     * @param string       $after   The position clause for each column, like "AFTER `id`" or "FIRST"
      *
      * @return static
      */
@@ -77,12 +75,10 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Add a single column to the table
+     * Adds a single column to the table
      *
-     * @note This will clear the current columns array
-     *
-     * @param string $column
-     * @param string $before_after
+     * @param string $column       The column definition to add, like "`name` varchar(64) NULL"
+     * @param string $before_after The position clause for the column, like "AFTER `id`" or "FIRST"
      *
      * @return static
      */
@@ -107,11 +103,11 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Drop the specified column from the table
+     * Drops the specified column from the table
      *
-     * @param string $column          The column to drop
-     * @param bool $if_exists [false] If true, will only try to remove the index if it exists. If the index does not exist, nothing will be done. If false,
-     *                                the method will execute the DROP INDEX command which will fail if the index does not exist
+     * @param string $column            The column to drop
+     * @param bool   $if_exists [false] If true, will only try to drop the column if it exists. If the column does not exist, nothing will be done. If false,
+     *                                  the method will execute the DROP COLUMN query which will fail if the column does not exist
      *
      * @return static
      */
@@ -137,10 +133,12 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Modify the specified column from the table
+     * Modifies the definition of the specified column
      *
-     * @param string $column
-     * @param string $to_definition
+     * To rename a column while changing its definition, use changeColumn() instead
+     *
+     * @param string $column        The column to modify. Backticks around the column name are optional
+     * @param string $to_definition The new column definition without the column name, like "varchar(128) NULL"
      *
      * @return static
      */
@@ -165,10 +163,10 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Change the specified column from the table
+     * Changes the name and definition of the specified column
      *
-     * @param string $column
-     * @param string $to_definition
+     * @param string $column        The column to change. Backticks around the column name are optional
+     * @param string $to_definition The new column definition including the column name, like "`name` varchar(128) NULL"
      *
      * @return static
      */
@@ -193,13 +191,12 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Rename the specified column
+     * Renames the specified column
      *
-     * @param string $from_name
-     * @param string $to_name
-     * @param bool   $rename_index If this option is true, and the table contains an index with the same column name,
-     *                           the index with the old name will be removed, and an index with the new name will be
-     *                           created
+     * @param string $from_name           The current name of the column
+     * @param string $to_name             The new name for the column
+     * @param bool   $rename_index [true] If true, and the table contains an index with the same name as the column, the index with the old name will be
+     *                                    removed, and an index with the new name will be created
      *
      * @return static
      */
@@ -231,9 +228,9 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Add the array of indices to the table
+     * Adds the specified indices to the table
      *
-     * @param string|array $indices
+     * @param string|array $indices The index definitions to add, like "KEY `name` (`name`)"
      *
      * @return static
      */
@@ -253,7 +250,7 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Returns an array with all table definitions
+     * Returns the lines of the table definition
      *
      * @return array
      */
@@ -264,10 +261,11 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Returns the definition for the specified column
+     * Returns the definition line for the specified column or index
      *
-     * @param string      $column
-     * @param string|null $filter_extra
+     * @param string      $column              The column or index name to search for
+     * @param string|null $filter_extra [null] If specified, the matching line must also contain this text, like "KEY"
+     *                                         to find an index definition instead of a column definition
      *
      * @return string
      */
@@ -297,8 +295,10 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
     /**
      * Renames the index with the specified name
      *
-     * @param string $from_name
-     * @param string $to_name
+     * Note that the name is replaced everywhere in the index definition, so columns with the same name as the index are renamed in the definition too
+     *
+     * @param string $from_name The current name of the index
+     * @param string $to_name   The new name for the index
      *
      * @return static
      */
@@ -317,28 +317,29 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Add a single index to the table
+     * Adds a single index to the table
      *
-     * @param string $index
+     * The definition must contain "INDEX" or "KEY", or start with "UNIQUE", "FULLTEXT", or "SPATIAL" (for which MySQL makes "INDEX" or "KEY" optional), or an
+     * OutOfBoundsException will be thrown
+     *
+     * @param string $index The index definition to add, like "KEY `name` (`name`)" or "UNIQUE `name` (`name`)"
      *
      * @return static
      */
     public function addIndex(string $index): static
     {
         if ($index) {
-            $test = strtoupper($index);
+            $index = trim($index);
+            $index = Strings::ensureEndsNotWith($index, ',');
 
-            if (!str_contains($test, 'INDEX ') AND !str_contains($test, 'KEY ')) {
-                throw new OutOfBoundsException(ts('Cannot add specified index ":index", it does not contain the minimum amount of required keywords for a database index, like "INDEX" or "KEY"', [
+            if (!preg_match('/^(UNIQUE|FULLTEXT|SPATIAL)\s|(INDEX|KEY)\s/i', $index)) {
+                throw new OutOfBoundsException(ts('Cannot add specified index ":index", it does not contain the minimum amount of required keywords for a database index, like "INDEX", "KEY", or "UNIQUE"', [
                     ':index' => $index,
                 ]));
             }
 
-            $index = trim($index);
-            $index = Strings::ensureEndsNotWith($index, ',');
-
             $this->_sql->query('ALTER TABLE `' . $this->name . '` 
-                               ADD           ' . $index);
+                                ADD          ' . $index);
         }
 
         return $this;
@@ -346,11 +347,11 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Drop the specified index from the table
+     * Drops the specified index from the table
      *
-     * @param string $index           The index to drop
-     * @param bool $if_exists [false] If true, will only try to remove the index if it exists. If the index does not exist, nothing will be done. If false,
-     *                                the method will execute the DROP INDEX command which will fail if the index does not exist
+     * @param string $index             The index to drop
+     * @param bool   $if_exists [false] If true, will only try to remove the index if it exists. If the index does not exist, nothing will be done. If false,
+     *                                  the method will execute the DROP KEY query which will fail if the index does not exist
      *
      * @return static
      */
@@ -372,9 +373,9 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Add the array of foreign_keys to the table
+     * Adds the specified foreign keys to the table
      *
-     * @param string|array $foreign_keys
+     * @param string|array $foreign_keys The foreign key definitions to add, like "CONSTRAINT `name` FOREIGN KEY ($foreign_keys)"
      *
      * @return static
      */
@@ -394,9 +395,9 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Add a single foreign_key to the table
+     * Adds a single foreign key to the table
      *
-     * @param string $foreign_key
+     * @param string $foreign_key The foreign key definition to add, like "CONSTRAINT `name` FOREIGN KEY ($foreign_key)"
      *
      * @return static
      */
@@ -414,11 +415,11 @@ class TableAlter extends SchemaAbstract implements TableAlterInterface
 
 
     /**
-     * Drop the specified foreign_key from the table
+     * Drops the specified foreign key from the table
      *
      * @param string $foreign_key         The foreign key to drop
-     * @param bool   $if_exists   [false] If true, will only try to remove the index if it exists. If the index does not exist, nothing will be done. If false,
-     *                                    the method will execute the DROP INDEX command which will fail if the index does not exist
+     * @param bool   $if_exists   [false] If true, will only try to drop the foreign key if it exists. If the foreign key does not exist, nothing will be done.
+     *                                    If false, the method will execute the DROP FOREIGN KEY query which will fail if the foreign key does not exist
      *
      * @return static
      */
