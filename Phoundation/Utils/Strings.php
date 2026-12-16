@@ -1111,25 +1111,20 @@ throw new UnderConstructionException();
         $source = (string) $source;
 
         while (($pos = strpos($source, '_')) !== false) {
-            $character = $source[$pos + 1];
-
-            if (!$pos) {
-                // This is the first character
-                if ($first_uppercase) {
-                    $character = strtoupper($character);
-
-                } else {
-                    $character = strtolower($character);
-                }
-
-            } else {
-                $character = strtoupper($character);
+            if (!isset($source[$pos + 1])) {
+                // This is a terminating underscore, there is no character after it to uppercase. Remove it
+                $source = substr($source, 0, $pos);
+                break;
             }
 
-            $source = substr($source, 0, $pos) . $character . substr($source, $pos + 2);
+            $source = substr($source, 0, $pos) . strtoupper($source[$pos + 1]) . substr($source, $pos + 2);
         }
 
-        return $source;
+        if ($first_uppercase) {
+            return ucfirst($source);
+        }
+
+        return lcfirst($source);
     }
 
 
