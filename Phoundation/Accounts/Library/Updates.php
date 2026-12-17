@@ -44,6 +44,21 @@ class Updates extends \Phoundation\Core\Libraries\Updates
     public function updates(): void
     {
         $this->addUpdate('post_once', function () {
+            // A previous run may have stored rights / roles without seo_name because DataEntry::initializeSource() did not generate it. Repair these
+            // here so that their loadThisOrThis() calls below do not load broken entries
+            foreach (['accounts_rights', 'accounts_roles'] as $table) {
+                $entries = sql()->query('SELECT `id`, `name` FROM `' . $table . '` WHERE `seo_name` IS NULL AND `name` IS NOT NULL');
+
+                foreach ($entries as $entry) {
+                    $name = str_replace([' ', '_'], '-', strtolower($entry['name']));
+
+                    sql()->update($table, [
+                        'name'     => $name,
+                        'seo_name' => Seo::unique($name, $table, $entry['id'], 'seo_name')
+                    ], ['id' => $entry['id']]);
+                }
+            }
+
             // Ensure Guest user is available
             $_guest = Right::new()
                            ->loadThisOrThis(['name' => 'Guest'])

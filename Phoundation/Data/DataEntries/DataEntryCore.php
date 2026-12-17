@@ -1273,21 +1273,25 @@ class DataEntryCore extends EntryCore implements DataEntryInterface, IdentifierI
      *
      * @note This method should never receive DataEntryInterface objects since this would always load
      *
-     * @param DataIteratorInterface|array|string|int $identifier
+     * @param DataIteratorInterface|array|string|int $identifier The identifier that was used to try to load this DataEntry. A string identifier
+     *                                                          initializes only the unique column
      *
      * @return static
      */
     protected function initializeSource(DataIteratorInterface|array|string|int $identifier): static
     {
+        // The (failed) load left the loading flag set. This is initialization, not loading, so setters must run fully (for example, setName() must
+        // also generate the seo_name)
+        $this->is_loading = false;
+
         if (is_numeric($identifier)) {
             // NEVER initialize the ID column
             return $this->ready();
         }
 
         if (is_string($identifier)) {
-            // Initialize only the unique column
-            return $this->set($identifier, static::getUniqueColumn())
-                        ->ready();
+            // Initialize only the unique column, through its setter like all other columns
+            $identifier = [static::getUniqueColumn() => $identifier];
         }
 
         if (is_array($identifier)) {

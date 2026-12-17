@@ -57,6 +57,13 @@ trait TraitDataEntryNameLowercaseDash
             $this->set(null, 'seo_name', true);
         }
 
+        // While loading from the database (or other stored source), the seo_name is loaded as well, through its own setter. It must NOT be generated
+        // here, because:
+        // 1) The stored seo_name is the identifier the entry is known by. Seo::unique() checks uniqueness against the table, so regenerating could
+        //    return a different value (for example "name-1") and silently change the seo_name of an existing entry
+        // 2) Seo::unique() executes a database query, which would be one extra query for every entry loaded
+        // When the entry does not exist and is initialized from its identifier instead, DataEntryCore::initializeSource() clears $this->is_loading
+        // first, so that new entries DO get their seo_name generated here
         if (!$this->is_loading) {
             // Get SEO name and ensure that the seo_name does not surpass the name maxlength because MySQL will not find
             // the entry if it does!
