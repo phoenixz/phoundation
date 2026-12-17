@@ -4229,12 +4229,7 @@ class Definition implements DefinitionInterface
      */
     public function getDataEntryMethodName(string $type): string
     {
-        // Convert underscore to camelcase
-        $return = $this->getColumn();
-        $return = explode('_', $return);
-        $return = array_map('ucfirst', $return);
-        $return = implode('', $return);
-
-        return $type . ucfirst($return);
+        // Convert underscore to camelcase, so that for example column "seo_name" with type "set" becomes "setSeoName"
+        return $type . Strings::underscoreToCamelcase($this->getColumn(), true);
     }
 }
