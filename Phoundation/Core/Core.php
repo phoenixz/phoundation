@@ -571,7 +571,7 @@ class Core implements CoreInterface
      *
      * The project name is configured in the project file, located in config/project/name
      *
-     * A valid project name matches regex /^[a-z_]+$/i
+     * A valid project name matches regex /^[a-z]+_[a-z]+$/i (VENDOR_PROJECT, exactly one underscore)
      *
      * @return void
      */
@@ -582,12 +582,12 @@ class Core implements CoreInterface
             $project = strtoupper(trim(file_get_contents(DIRECTORY_ROOT . 'config/project/name')));
 
             if (!$project) {
-                throw new OutOfBoundsException('No project definition found in DIRECTORY_ROOT/config/project/name file');
+                throw new ProjectException(tr('Project file is empty. Please ensure that the file "' . DIRECTORY_ROOT . 'config/project/name" has a valid project name (VENDOR_PROJECT, for example "medinet_tracking")'));
             }
 
-            if (!preg_match('/^[A-Z_]+$/', $project)) {
-                // Invalid project name
-                throw new OutOfBoundsException('The project name "' . $project . '" specified in config/project/name is invalid. Please make sure it matches the regular expression /^[a-z_]+$/');
+            if (!preg_match('/^[A-Z]+_[A-Z]+$/', $project)) {
+                // Invalid project name. It must be exactly VENDOR_PROJECT, with exactly one underscore, as the vendor / project split depends on it
+                throw new ProjectException('The project name "' . $project . '" specified in config/project/name is invalid. Please make sure it matches the regular expression /^[a-z]+_[a-z]+$/ (VENDOR_PROJECT, for example "medinet_tracking")');
             }
 
             define('PROJECT', $project);
@@ -598,8 +598,9 @@ class Core implements CoreInterface
             define('PROJECT'          , 'UNKNOWN');
             define('DIRECTORY_PROJECT', DIRECTORY_DATA . 'sources/' . PROJECT . '/');
 
-            if ($e instanceof OutOfBoundsException) {
-                throw new ProjectException(tr('Project file is empty. Please ensure that the file "' . DIRECTORY_ROOT . 'config/project/name" has a valid project name (only letters and dashes)'));
+            if ($e instanceof ProjectException) {
+                // The project file was read but is empty or contains an invalid name. The exception already explains which, rethrow it as is
+                throw $e;
             }
 
             // Project file is not readable

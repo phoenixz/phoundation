@@ -19,6 +19,7 @@ namespace Phoundation\Core\Library;
 
 use Phoundation\Accounts\Users\Locale\Language\Import;
 use Phoundation\Core\Libraries;
+use Phoundation\Core\Libraries\Exception\LibraryMultipleVendorsException;
 use Phoundation\Core\Libraries\Exception\LibraryNotFoundException;
 use Phoundation\Core\Log\Log;
 
@@ -26,7 +27,7 @@ use Phoundation\Core\Log\Log;
 class Updates extends Libraries\Updates
 {
     /**
-     * The current version for this library
+     * Returns the current code version for this library
      *
      * @return string
      */
@@ -37,11 +38,10 @@ class Updates extends Libraries\Updates
 
 
     /**
-     * Returns the init version from which the database structure of this library meets the requirements of its
-     * DataEntry objects
+     * Returns the init version from which the database structure of this library meets the requirements of its DataEntry objects
      *
-     * Init version 0.8.0 added the modified_on and modified_by columns. Later versions only change core_versions
-     * (which is always accessed with manual queries) and indices
+     * Init version 0.8.0 added the modified_on and modified_by columns. Later versions only change core_versions (which is always accessed with manual
+     * queries) and indices
      *
      * @return string
      */
@@ -52,7 +52,7 @@ class Updates extends Libraries\Updates
 
 
     /**
-     * The list of version updates available for this library
+     * Registers all init updates available for this library
      *
      * @return void
      */
@@ -480,6 +480,15 @@ class Updates extends Libraries\Updates
                         ['vendor' => Libraries\Libraries::detectVendor($entry['library'])],
                         ['id'     => $entry['id']]
                     );
+
+                } catch (LibraryMultipleVendorsException $e) {
+                    // Libraries that have the same name as a system library must have their first init after this core version, so
+                    // before vendor support was added, these entries can only have been made by the system library
+                    if (!in_array('system', $e->getData()['vendors'])) {
+                        throw $e;
+                    }
+
+                    sql()->update('core_versions', ['vendor' => 'system'], ['id' => $entry['id']]);
 
                 } catch (LibraryNotFoundException) {
                     Log::warning(ts('Not fixing vendor column for library ":library", the library could not be found', [

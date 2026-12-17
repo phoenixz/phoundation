@@ -18,6 +18,7 @@ namespace Phoundation\Core\Libraries;
 
 use Phoundation\Core\Core;
 use Phoundation\Core\Libraries\Exception\LibraryInvalidVendorException;
+use Phoundation\Core\Libraries\Exception\LibraryMultipleVendorsException;
 use Phoundation\Core\Libraries\Interfaces\UpdatesInterface;
 use Phoundation\Core\Log\Log;
 use Phoundation\Data\Validator\Exception\ValidationFailedException;
@@ -78,7 +79,9 @@ abstract class Updates implements UpdatesInterface
 
 
     /**
-     * Init constructor
+     * Updates class constructor
+     *
+     * Detects the vendor and library name from the class name of the library init file, then registers its updates and code version
      */
     public function __construct()
     {
@@ -149,7 +152,7 @@ abstract class Updates implements UpdatesInterface
 
 
     /**
-     * Returns the library version
+     * Returns the code version for this library
      *
      * @return string
      */
@@ -179,12 +182,11 @@ abstract class Updates implements UpdatesInterface
 
 
     /**
-     * Returns the init version from which the database structure of this library meets the requirements of its
-     * DataEntry objects
+     * Returns the init version from which the database structure of this library meets the requirements of its DataEntry objects
      *
-     * By default, this is the code version of this library, as DataEntry objects may only be used once the library has
-     * been fully initialized. Libraries whose DataEntry objects must be usable earlier during init (core, security,
-     * notifications) override this method and return the hardcoded init version from which this is possible
+     * By default, this is the code version of this library, as DataEntry objects may only be used once the library has been fully initialized. Libraries
+     * whose DataEntry objects must be usable earlier during init (core, security, notifications) override this method and return the hardcoded init version
+     * from which this is possible
      *
      * @return string
      */
@@ -195,11 +197,10 @@ abstract class Updates implements UpdatesInterface
 
 
     /**
-     * Registers the specified version and the function containing all tasks that should be executed to get to that
-     * version
+     * Registers the specified version and the function containing all tasks that should be executed to get to that version
      *
-     * @param string   $version
-     * @param callable $function
+     * @param string   $version  The init version, like "0.1.0", or "post_once" or "post_always"
+     * @param callable $function The function that executes all tasks for this init version
      *
      * @return Updates
      */
@@ -224,9 +225,11 @@ abstract class Updates implements UpdatesInterface
 
 
     /**
-     * Update to the specified version
+     * Executes the next available init version for this library and registers it as executed
      *
-     * @param string|null $comments
+     * Throws a LibraryMultipleVendorsException if another library has the same name while the database does not yet support vendors
+     *
+     * @param string|null $comments [null] The optional comments to register with the executed version
      *
      * @return string|null The next version available for this init, or NULL if none are available
      */
@@ -253,6 +256,8 @@ abstract class Updates implements UpdatesInterface
                 ]));
         }
 
+        $this->checkVendorConflict($version);
+
         // Execute the update and clear the versions_exists as after any update, the versions table should exist
         try {
             if (!TEST or (in_array($this->library, ['accounts',  'core', 'meta', 'geo']))) {
@@ -276,9 +281,44 @@ abstract class Updates implements UpdatesInterface
 
 
     /**
+     * Throws a LibraryMultipleVendorsException if this library cannot be initialized yet because of a library name conflict
+     *
+     * Before "system/core" init version 0.6.0, the core_versions table has no vendor column, so libraries with the same name (like "system/network" and
+     * "medinet/network") cannot be told apart. Libraries with a name that is also used by a system library must have their first init version after
+     * "system/core" 0.6.0
+     *
+     * @param string $version The init version that is about to be executed
+     *
+     * @return void
+     */
+    protected function checkVendorConflict(string $version): void
+    {
+        if ($this->vendor === 'system') {
+            return;
+        }
+
+        if (Libraries::supportsVendors()) {
+            return;
+        }
+
+        try {
+            Libraries::detectVendor($this->library);
+
+        } catch (LibraryMultipleVendorsException $e) {
+            throw LibraryMultipleVendorsException::new(tr('Cannot initialize library ":library" to init version ":version", multiple libraries named ":name" exist (vendors ":vendors") and the database does not yet support vendors to tell them apart. Vendor support is added by library "system/core" init version "0.6.0". Renumber the init versions of library ":library" so that its first init version is higher than "0.6.0"', [
+                ':library' => $this->vendor . '/' . $this->library,
+                ':version' => $version,
+                ':name'    => $this->library,
+                ':vendors' => implode(', ', $e->getData()['vendors']),
+            ]), $e)->setData($e->getData());
+        }
+    }
+
+
+    /**
      * Returns the next version available for execution, if any
      *
-     * @param string|null $version
+     * @param string|null $version [null] The version after which to search. If not specified, the current database version will be used
      *
      * @return string|null The next version available for init execution, or NULL if none.
      */
@@ -317,7 +357,7 @@ abstract class Updates implements UpdatesInterface
     /**
      * Returns the current database version for this library
      *
-     * @param bool $post
+     * @param bool $post [false] If true, returns the lowest registered version instead of the highest
      *
      * @return string|null
      */
@@ -370,15 +410,14 @@ abstract class Updates implements UpdatesInterface
 
 
     /**
-     * Returns the next key right after specified $key
+     * Returns the lowest version from the specified updates list that is higher than the specified version
      *
-     * @param array      $source
-     * @param string|int $current_version
+     * The post_once and post_always versions are never returned
      *
-     * @return string|null
-     * @throws OutOfBoundsException Thrown if the specified $current_version does not exist
-     * @throws OutOfBoundsException Thrown if the specified $current_version does exist, but only at the end of the
-     *                              specified array, so there is no next key
+     * @param array      $source          The list of updates, with the versions as keys
+     * @param string|int $current_version The version after which to search
+     *
+     * @return string|null The next version, or NULL if there is none
      */
     protected function getNextVersion(array &$source, string|int $current_version): ?string
     {
@@ -418,9 +457,9 @@ abstract class Updates implements UpdatesInterface
 
 
     /**
-     * Returns true if this init file has a version above the current version (and should not yet be executed)
+     * Returns true if the specified version is higher than the code version of this library (and should not yet be executed)
      *
-     * @param string $version
+     * @param string $version The init version to check
      *
      * @return bool
      */
@@ -470,10 +509,12 @@ abstract class Updates implements UpdatesInterface
 
 
     /**
-     * Add a new version data row in the versions table
+     * Adds a new version data row in the versions table
      *
-     * @param string      $version
-     * @param string|null $comments
+     * Writes only the columns that are available in the current core_versions table structure. The post_always version is never registered
+     *
+     * @param string      $version         The init version that was executed
+     * @param string|null $comments [null] The optional comments to register with the version
      *
      * @return void
      */
@@ -520,9 +561,9 @@ abstract class Updates implements UpdatesInterface
 
 
     /**
-     * Execute the post-init files
+     * Executes the post_once and post_always inits for this library
      *
-     * @param string|null $comments
+     * @param string|null $comments [null] The optional comments to register with the executed post_once version
      *
      * @return bool True if any post_* files were executed
      */
@@ -561,9 +602,9 @@ abstract class Updates implements UpdatesInterface
 
 
     /**
-     * Returns if the specified database version exists for this library, or not
+     * Returns true if the specified version has been registered in the database for this library
      *
-     * @param string|int $version
+     * @param string|int $version The version to check, as version string or as integer version
      *
      * @return bool
      */
@@ -603,7 +644,7 @@ abstract class Updates implements UpdatesInterface
     /**
      * Returns true if this init file has already been executed before (and should not be executed again)
      *
-     * @param string $version
+     * @param string $version The init version to check
      *
      * @return bool
      */
@@ -646,7 +687,9 @@ abstract class Updates implements UpdatesInterface
     /**
      * Ensures that the specified tables have modified_on and modified_by columns
      *
-     * @param array $tables
+     * Tables without created_on and created_by columns are skipped
+     *
+     * @param array $tables The names of the tables to update
      *
      * @return static
      */
