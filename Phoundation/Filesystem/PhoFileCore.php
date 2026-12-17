@@ -244,9 +244,12 @@ class PhoFileCore extends PhoPathCore implements PhoFileInterface
         $this->_restrictions->check($this->source, true);
         $restrictions->check($target, false);
 
-        stream_context_set_params($context, [
-            'notification' => $callback,
-        ]);
+        // Setup stream parameters for the callback function. Only when a callback was given, as PHP does not accept NULL as notification callback
+        if ($callback) {
+            stream_context_set_params($context, [
+                'notification' => $callback,
+            ]);
+        }
 
         copy($this->source, $target, $context);
 

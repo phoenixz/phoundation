@@ -1501,10 +1501,12 @@ class PhoDirectoryCore extends PhoPathCore implements PhoDirectoryInterface
                                 ->getParentDirectoryObject()
                                 ->ensure();
 
-        // Setup stream parameters for the callback function
-        stream_context_set_params($context, [
-            'notification' => $callback,
-        ]);
+        // Setup stream parameters for the callback function. Only when a callback was given, as PHP does not accept NULL as notification callback
+        if ($callback) {
+            stream_context_set_params($context, [
+                'notification' => $callback,
+            ]);
+        }
 
         // Copy each file
         foreach ($this->getFilesObject() as $_path) {
