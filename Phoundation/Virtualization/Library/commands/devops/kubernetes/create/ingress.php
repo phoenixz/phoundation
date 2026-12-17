@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 use Phoundation\Cli\CliDocumentation;
 use Phoundation\Data\Validator\ArgvValidator;
+use Phoundation\Developer\Project\Project;
 use Phoundation\Virtualization\Kubernetes\Ingresses\Ingress;
 
 
@@ -26,7 +27,7 @@ CliDocumentation::setHelp('This command creates a Kubernetes ingress using a ing
 
 // Validate arguments
 $argv = ArgvValidator::new()
-                     ->select('-n,--name', true)->isOptional(strtolower(PROJECT) . '-web')->matchesRegex('/^[a-z0-9-]+$/')
+                     ->select('-n,--name', true)->isOptional(Project::getVendorProject() . '-web')->matchesRegex('/^[a-z0-9-]+$/')
                      ->select('-s,--selectors', true)->sanitizeForceArray()->forEachField()->matchesRegex('/^[a-z0-9-]+=[a-z0-9-]+$/')
                      ->validate();
 

@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 use Phoundation\Cli\CliDocumentation;
 use Phoundation\Data\Validator\ArgvValidator;
+use Phoundation\Developer\Project\Project;
 use Phoundation\Virtualization\Docker\DockerFile;
 
 
@@ -27,7 +28,7 @@ CliDocumentation::setHelp('This command can build docker images');
 // Validate arguments
 $argv = ArgvValidator::new()
                      ->select('-p,--path', true)->isOptional(DIRECTORY_ROOT)->sanitizeFile()
-                     ->select('-i,--image', true)->isOptional(strtolower(PROJECT) . '-default')->matchesRegex('/^[a-z-]+$/')
+                     ->select('-i,--image', true)->isOptional(Project::getVendorProject() . '-default')->matchesRegex('/^[a-z-]+$/')
                      ->validate();
 
 

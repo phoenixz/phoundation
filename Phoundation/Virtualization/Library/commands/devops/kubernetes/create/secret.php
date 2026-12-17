@@ -18,6 +18,7 @@ use Phoundation\Cli\Cli;
 use Phoundation\Cli\CliDocumentation;
 use Phoundation\Core\Log\Log;
 use Phoundation\Data\Validator\ArgvValidator;
+use Phoundation\Developer\Project\Project;
 use Phoundation\Virtualization\Kubernetes\Secrets\Secret;
 
 
@@ -28,7 +29,7 @@ CliDocumentation::setHelp('This command creates a Kubernetes secret using a secr
 
 // Validate arguments
 $argv = ArgvValidator::new()
-                     ->select('-n,--name', true)->isOptional(strtolower(PROJECT) . '-web')->matchesRegex('/^[a-z0-9-]+$/')
+                     ->select('-n,--name', true)->isOptional(Project::getVendorProject() . '-web')->matchesRegex('/^[a-z0-9-]+$/')
                      ->select('-t,--type', true)->isOptional('Opaque')->isInArray(['Opaque'])
                      ->select('-k,--keys', true)->sanitizeForceArray(',')
                      ->validate();

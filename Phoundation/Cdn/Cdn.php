@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace Phoundation\Cdn;
 
 use Phoundation\Core\Log\Log;
+use Phoundation\Developer\Project\Project;
 use Phoundation\Exception\OutOfBoundsException;
 use Phoundation\Utils\Strings;
 
@@ -111,7 +112,7 @@ class Cdn
                         return cdn_domain($file, $section);
 
                     } else {
-                        $_SESSION['cdn'] = Strings::slash($_SESSION['cdn']) . 'pub/' . strtolower(str_replace('_', '-', PROJECT) . '/');
+                        $_SESSION['cdn'] = Strings::slash($_SESSION['cdn']) . 'pub/' . Project::getVendorProject() . '/';
                     }
                 }
                 if (!empty($_CONFIG['cdn']['prefix'])) {
@@ -143,7 +144,7 @@ class Cdn
                 /*
                  * Yay, found the file in the CDN database!
                  */
-                return Strings::slash($url['baseurl']) . strtolower(str_replace('_', '-', PROJECT)) . $url['file'];
+                return Strings::slash($url['baseurl']) . Project::getVendorProject() . $url['file'];
             }
             /*
              * The specified file is not found in the CDN system, return a default
@@ -171,7 +172,7 @@ class Cdn
             //        return domain($url, $query, $prefix);
             //    }
             //
-            //    $_SESSION['cdn'] = Strings::slash($restrictions).strtolower(str_replace('_', '-', PROJECT));
+            //    $_SESSION['cdn'] = Strings::slash($restrictions).Project::getVendorProject();
             //}
             //
             //return $_SESSION['cdn'] . $url;

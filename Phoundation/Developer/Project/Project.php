@@ -1404,7 +1404,7 @@ throw new NoLongerSupportedException('Project::import() is no longer supported a
     public static function getVersions(bool $string = false): array|string
     {
         $return = [
-            'project name'                  => Project::getFullName(),
+            'project name'                  => Project::getVendorProjectUppercase(),
             'project version'               => Project::getVersion(),
             'phoundation framework version' => Project::getPhoundationVersion(),
             'phoundation database version'  => Version::getString(Libraries::getMaximumVersion()),
@@ -1423,19 +1423,48 @@ throw new NoLongerSupportedException('Project::import() is no longer supported a
 
 
     /**
-     * Returns the name for this project
+     * Returns the system vendor and project name in lowercase, separated by a dash. Use this for directory names, URLs, etc. For example
+     * "medinet-tracking"
      *
      * @return string
      */
-    public static function getFullName(): string
+    public static function getVendorProject(): string
     {
-        static $return;
+        return str_replace('_', '-', strtolower(PROJECT));
+    }
 
-        if (empty($return)) {
-            $return = strtoupper(Project::getOwnerName() . '_' . Project::getName());
-        }
 
-        return $return;
+    /**
+     * Returns the system vendor and project name in lowercase, separated by a slash. Use this for paths that have a vendor/project directory
+     * structure. For example "medinet/tracking"
+     *
+     * @return string
+     */
+    public static function getVendorProjectPath(): string
+    {
+        return str_replace('_', '/', strtolower(PROJECT));
+    }
+
+
+    /**
+     * Returns the system vendor and project name in uppercase, separated by an underscore. For example "MEDINET_TRACKING"
+     *
+     * @return string
+     */
+    public static function getVendorProjectUppercase(): string
+    {
+        return PROJECT;
+    }
+
+
+    /**
+     * Returns the system vendor and project name in uppercase, separated by a slash. For example "MEDINET/TRACKING"
+     *
+     * @return string
+     */
+    public static function getVendorProjectPathUppercase(): string
+    {
+        return str_replace('_', '/', PROJECT);
     }
 
 
@@ -1450,23 +1479,6 @@ throw new NoLongerSupportedException('Project::import() is no longer supported a
 
         if (empty($return)) {
             $return = Strings::capitalize(Project::getOwnerName()) . ' ' . Strings::capitalize(Project::getName());
-        }
-
-        return $return;
-    }
-
-
-    /**
-     * Returns the name for this project
-     *
-     * @return string
-     */
-    public static function getSeoFullName(): string
-    {
-        static $return;
-
-        if (empty($return)) {
-            $return = str_replace('_', '-', strtolower(Project::getFullName()));
         }
 
         return $return;

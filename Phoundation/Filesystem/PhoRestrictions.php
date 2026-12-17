@@ -24,6 +24,7 @@ use Phoundation\Data\Interfaces\IteratorInterface;
 use Phoundation\Data\Poad\Poad;
 use Phoundation\Data\Traits\TraitDataArraySource;
 use Phoundation\Developer\Debug\Debug;
+use Phoundation\Developer\Project\Project;
 use Phoundation\Exception\OutOfBoundsException;
 use Phoundation\Filesystem\Exception\RestrictionsException;
 use Phoundation\Filesystem\Exception\WriteRestrictionsException;
@@ -219,7 +220,7 @@ class PhoRestrictions implements PhoRestrictionsInterface
      */
     public static function newDataProject(bool $writable = false, ?string $sub_path = null): static
     {
-        return new static(DIRECTORY_DATA . 'projects/' . PROJECT . '/' . $sub_path, $writable);
+        return new static(DIRECTORY_DATA . 'projects/' . Project::getVendorProject() . '/' . $sub_path, $writable);
     }
 
 
@@ -247,7 +248,7 @@ class PhoRestrictions implements PhoRestrictionsInterface
      */
     public static function newDataSourcesProject(bool $writable = false, ?string $sub_path = null): static
     {
-        return new static(DIRECTORY_DATA . 'sources/' . strtolower(str_replace('_', '-', PROJECT)) . '/' . $sub_path, $writable);
+        return new static(DIRECTORY_DATA . 'sources/' . Project::getVendorProject() . '/' . $sub_path, $writable);
     }
 
 

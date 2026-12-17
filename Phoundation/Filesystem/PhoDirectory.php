@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Phoundation\Filesystem;
 
+use Phoundation\Developer\Project\Project;
 use Phoundation\Filesystem\Interfaces\PhoDirectoryInterface;
 use Phoundation\Filesystem\Interfaces\PhoFileInterface;
 use Phoundation\Filesystem\Interfaces\PhoRestrictionsInterface;
@@ -247,7 +248,7 @@ class PhoDirectory extends PhoDirectoryCore
         $sub_directory = Strings::ensureBeginsNotWith($sub_directory, '/');
 
         return static::new(
-            DIRECTORY_DATA . PROJECT . '/' . $sub_directory,
+            DIRECTORY_DATA . 'projects/' . Project::getVendorProject() . '/' . $sub_directory,
             PhoRestrictions::newDataProject($writable)
         );
     }
@@ -285,7 +286,7 @@ class PhoDirectory extends PhoDirectoryCore
         $sub_directory = Strings::ensureBeginsNotWith($sub_directory, '/');
 
         return static::new(
-            DIRECTORY_DATA . 'sources/' . strtolower(str_replace('_', '-', PROJECT)) . '/' . $sub_directory,
+            DIRECTORY_DATA . 'sources/' . Project::getVendorProject() . '/' . $sub_directory,
             PhoRestrictions::newDataSourcesProject($writable)
         );
     }

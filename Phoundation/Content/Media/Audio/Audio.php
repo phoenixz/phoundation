@@ -52,7 +52,7 @@ class Audio extends PhoFile
     public function __construct(Stringable|string|null $source = null, bool|PhoRestrictionsInterface|null $restrictions = null, bool|Stringable|string|null $absolute_prefix = false)
     {
         if (!$source instanceof PhoPathInterface) {
-            $source = PhoFile::new($source, $restrictions ?? PhoRestrictions::newReadonly(DIRECTORY_CDN . LANGUAGE . '/' . Project::getSeoFullName() . '/audio'), DIRECTORY_CDN . LANGUAGE . '/' . Project::getSeoFullName() . '/audio');
+            $source = PhoFile::new($source, $restrictions ?? PhoRestrictions::newReadonly(DIRECTORY_CDN . LANGUAGE . '/' . Project::getVendorProject() . '/audio'), DIRECTORY_CDN . LANGUAGE . '/' . Project::getVendorProject() . '/audio');
         }
 
         parent::__construct($source, $restrictions, $absolute_prefix);
@@ -74,11 +74,11 @@ class Audio extends PhoFile
     {
         if (config()->getBoolean('audio.local.enabled', true)) {
             if (!defined('NOAUDIO') or !NOAUDIO) {
-                $directory = new PhoDirectory(DIRECTORY_CDN . LANGUAGE . '/' . Project::getSeoFullName() . '/audio', PhoRestrictions::newData());
+                $directory = new PhoDirectory(DIRECTORY_CDN . LANGUAGE . '/' . Project::getVendorProject() . '/audio', PhoRestrictions::newData());
 
                 if (!$directory->exists()) {
                     // No language / project specific audio directory found, fall back to english / phoundation
-                    $directory = new PhoDirectory(DIRECTORY_CDN . 'en/' . Project::getSeoFullName() . '/audio', PhoRestrictions::newData());
+                    $directory = new PhoDirectory(DIRECTORY_CDN . 'en/' . Project::getVendorProject() . '/audio', PhoRestrictions::newData());
                 }
 
                 try {

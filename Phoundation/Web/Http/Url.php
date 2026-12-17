@@ -1337,7 +1337,7 @@ class Url implements UrlInterface
         // Apply predefined / configured URL words
         // Apply special variables
         // Form the CDN URL
-        $url  = Strings::ensureBeginsWith($url, ($section ?? Project::getSeoFullName()) . '/');
+        $url  = Strings::ensureBeginsWith($url, ($section ?? Project::getVendorProject()) . '/');
         $url  = static::applyPredefined($url);
         $url  = static::applyVariables($url);
         $base = Url::newPrimaryCdnDomainRootUrl();

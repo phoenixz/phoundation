@@ -397,7 +397,7 @@ class MysqlDump extends Command implements MysqlDumpInterface
     {
         if (!$file) {
             // Generate default file
-            $file  = Project::getSeoFullName() . '/mysql/' . Project::getSeoFullName();
+            $file  = Project::getVendorProject() . '/mysql/' . Project::getVendorProject();
             $file .= PhoDateTime::new()->format('Ymd-His') . '.sql' . ($this->gzip ? '.gz' : null);
             $file  = new PhoFile($file);
 

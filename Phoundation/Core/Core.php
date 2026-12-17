@@ -596,7 +596,7 @@ class Core implements CoreInterface
             Core::$failed = true;
 
             define('PROJECT'          , 'UNKNOWN');
-            define('DIRECTORY_PROJECT', DIRECTORY_DATA . 'sources/' . PROJECT . '/');
+            define('DIRECTORY_PROJECT', DIRECTORY_DATA . 'sources/' . Project::getVendorProject() . '/');
 
             if ($e instanceof ProjectException) {
                 // The project file was read but is empty or contains an invalid name. The exception already explains which, rethrow it as is
@@ -708,7 +708,7 @@ class Core implements CoreInterface
     public static function defineProjectDirectories(): void
     {
         if (!defined('DIRECTORY_PROJECT_CDN')) {
-            define('DIRECTORY_PROJECT_CDN'   , DIRECTORY_CDN . LANGUAGE . '/' . Project::getSeoFullName() . '/');
+            define('DIRECTORY_PROJECT_CDN'   , DIRECTORY_CDN . LANGUAGE . '/' . Project::getVendorProject() . '/');
             define('DIRECTORY_PROJECT_PUBTMP', DIRECTORY_CDN . 'tmp/');
         }
     }

@@ -18,6 +18,7 @@ use Phoundation\Cli\Cli;
 use Phoundation\Cli\CliDocumentation;
 use Phoundation\Core\Log\Log;
 use Phoundation\Data\Validator\ArgvValidator;
+use Phoundation\Developer\Project\Project;
 use Phoundation\Virtualization\Kubernetes\Services\Service;
 
 
@@ -28,7 +29,7 @@ CliDocumentation::setHelp('This command creates a Kubernetes service using a ser
 
 // Validate arguments
 $argv = ArgvValidator::new()
-                     ->select('-n,--name', true)->isOptional(strtolower(PROJECT) . '-web')->matchesRegex('/^[a-z0-9-]+$/')
+                     ->select('-n,--name', true)->isOptional(Project::getVendorProject() . '-web')->matchesRegex('/^[a-z0-9-]+$/')
                      ->select('-s,--selectors', true)->sanitizeForceArray()->forEachField()->matchesRegex('/^[a-z0-9-]+=[a-z0-9-]+$/')
                      ->validate();
 

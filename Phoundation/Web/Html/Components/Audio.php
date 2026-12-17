@@ -88,7 +88,7 @@ class Audio extends Element
      */
     public function setFileObject(PhoFileInterface $file): static
     {
-        return $this->setAttribute($file->getFrom(DIRECTORY_CDN . LANGUAGE . '/' . Project::getSeoFullName() . '/'), 'src');
+        return $this->setAttribute($file->getFrom(DIRECTORY_CDN . LANGUAGE . '/' . Project::getVendorProject() . '/'), 'src');
     }
 
 

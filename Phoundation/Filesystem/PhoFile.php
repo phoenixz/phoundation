@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace Phoundation\Filesystem;
 
+use Phoundation\Developer\Project\Project;
 use Phoundation\Filesystem\Interfaces\PhoFileInterface;
 use Phoundation\Filesystem\Interfaces\PhoRestrictionsInterface;
 use Phoundation\Filesystem\Traits\TraitPathConstructor;
@@ -121,11 +122,11 @@ class PhoFile extends PhoFileCore
     public static function newDataSourcesProject(string $file, PhoRestrictionsInterface|bool|null $restrictions = null): PhoFileInterface
     {
         if (is_bool($restrictions)) {
-            $restrictions = PhoRestrictions::newData($restrictions, Strings::untilReverse(DIRECTORY_DATA . 'sources/' . PROJECT . '/' . $file, '/'));
+            $restrictions = PhoRestrictions::newData($restrictions, Strings::untilReverse(DIRECTORY_DATA . 'sources/' . Project::getVendorProject() . '/' . $file, '/'));
         }
 
         return static::new(
-            DIRECTORY_DATA . 'sources/' . PROJECT . '/' . $file,
+            DIRECTORY_DATA . 'sources/' . Project::getVendorProject() . '/' . $file,
             $restrictions ?? PhoRestrictions::newDataSourcesProject()
         );
     }
@@ -142,10 +143,10 @@ class PhoFile extends PhoFileCore
     public static function newDataProject(string $file, PhoRestrictionsInterface|bool|null $restrictions = null): PhoFileInterface
     {
         if (is_bool($restrictions)) {
-            $restrictions = PhoRestrictions::newData($restrictions, Strings::untilReverse(DIRECTORY_DATA . 'projects/' . PROJECT . '/' . $file, '/'));
+            $restrictions = PhoRestrictions::newData($restrictions, Strings::untilReverse(DIRECTORY_DATA . 'projects/' . Project::getVendorProject() . '/' . $file, '/'));
         }
 
-        $path = DIRECTORY_DATA . 'projects/' . PROJECT . '/' . $file;
+        $path = DIRECTORY_DATA . 'projects/' . Project::getVendorProject() . '/' . $file;
 
         return static::new($path, $restrictions ?? PhoRestrictions::newDataProject());
     }

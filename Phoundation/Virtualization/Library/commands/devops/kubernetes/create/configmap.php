@@ -17,6 +17,7 @@ declare(strict_types=1);
 use Phoundation\Cli\CliDocumentation;
 use Phoundation\Core\Log\Log;
 use Phoundation\Data\Validator\ArgvValidator;
+use Phoundation\Developer\Project\Project;
 use Phoundation\Virtualization\Kubernetes\ConfigMaps\ConfigMap;
 
 
@@ -27,7 +28,7 @@ CliDocumentation::setHelp('This command creates a Kubernetes deployment using a 
 
 // Validate arguments
 $argv = ArgvValidator::new()
-                     ->select('-n,--name', true)->isOptional(strtolower(PROJECT) . '-web')->matchesRegex('/^[a-z0-9-]+$/')
+                     ->select('-n,--name', true)->isOptional(Project::getVendorProject() . '-web')->matchesRegex('/^[a-z0-9-]+$/')
                      ->select('-d,--data', true)->sanitizeForceArray()->forEachField()->matchesRegex('/^[a-z0-9-]+=[a-z0-9-]+$/')
                      ->validate();
 
