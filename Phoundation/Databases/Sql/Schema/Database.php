@@ -70,11 +70,10 @@ class Database extends SchemaAbstract implements DatabaseInterface
     /**
      * Sets the database name
      *
-     * This will effectively rename the database. Since MySQL does not support renaming operations, this requires
-     * dumping the entire database and importing it under the new name and dropping the original. Depending on your
-     * database size, this may take a while!
+     * This will effectively rename the database. Since MySQL does not support renaming operations, this requires dumping the entire database and importing
+     * it under the new name and dropping the original. Depending on your database size, this may take a while!
      *
-     * @param string|null $name
+     * @param string|null $name The new name for the database
      *
      * @return static
      */
@@ -85,9 +84,11 @@ class Database extends SchemaAbstract implements DatabaseInterface
 
 
     /**
-     * Create this database
+     * Creates this database
      *
-     * @param bool $use
+     * Throws an SqlException if the database already exists
+     *
+     * @param bool $use [true] If true, the new database will be selected after it has been created
      *
      * @return static
      */
@@ -119,9 +120,10 @@ class Database extends SchemaAbstract implements DatabaseInterface
 
 
     /**
-     * Returns if the database exists in the database or not
+     * Returns true if the specified database exists
      *
-     * @param string|null $name [null] The database name to check for. If not specified, the current database will be used instead.
+     * @param string|null $name [null] The database name to check for. If not specified, the name of this database will be used instead
+     *
      * @return bool
      */
     public function exists(?string $name = null): bool
@@ -138,9 +140,9 @@ class Database extends SchemaAbstract implements DatabaseInterface
 
 
     /**
-     * Use the specified database name
+     * Selects the specified database
      *
-     * @param string $name
+     * @param string $name The name of the database to select
      *
      * @return static
      */
@@ -152,7 +154,7 @@ class Database extends SchemaAbstract implements DatabaseInterface
 
 
     /**
-     * Drop this database
+     * Drops this database
      *
      * @return static
      */
@@ -170,7 +172,7 @@ class Database extends SchemaAbstract implements DatabaseInterface
 
 
     /**
-     * Access a new Table object for the currently selected database
+     * Returns a new Table object for the specified table in this database
      *
      * @param string $name The name of the table for which the Table object will be returned
      *
@@ -186,10 +188,12 @@ class Database extends SchemaAbstract implements DatabaseInterface
 
 
     /**
-     * Load the table parameters from the database
+     * Loads the table parameters from the database
      *
-     * @param IdentifierInterface|array|string|int|null $identifiers
-     * @param bool                                      $like
+     * Not yet implemented, this method currently does nothing
+     *
+     * @param IdentifierInterface|array|string|int|null $identifiers [null]  Unused
+     * @param bool                                      $like        [false] Unused
      *
      * @return static
      */
@@ -204,8 +208,12 @@ class Database extends SchemaAbstract implements DatabaseInterface
     /**
      * Renames this database
      *
-     * @param string $database_name
-     * @return static
+     * Creates the target database, moves all tables to it, then drops this database. If the target database already exists, an OutOfBoundsException is
+     * thrown unless FORCE is enabled, in which case the target database is dropped first
+     *
+     * @param string $database_name The new name for this database
+     *
+     * @return static The Database object for the renamed database
      *
      * @see https://www.atlassian.com/data/admin/how-to-rename-a-database-in-mysql
      */
@@ -243,13 +251,13 @@ class Database extends SchemaAbstract implements DatabaseInterface
 
 
     /**
-     * Will copy the current database to the new name
+     * Copies this database to a new database with the specified name
      *
-     * Database will be copied by making a complete dump of the current database, which is then imported into the new
-     * database
+     * The database is copied by making a complete dump of this database, which is then imported into the new database. If the target database already
+     * exists, an OutOfBoundsException is thrown unless FORCE is enabled, in which case the target database is dropped first
      *
-     * @param string $database_name
-     * @param int $timeout
+     * @param string $database_name        The name for the new database
+     * @param int    $timeout       [3600] The timeout in seconds for both the export and the import
      *
      * @return static
      */
@@ -314,9 +322,9 @@ class Database extends SchemaAbstract implements DatabaseInterface
 
 
     /**
-     * Returns an array with all tables in this database that have the specified column
+     * Returns an array with all tables in the currently selected database that have the specified column
      *
-     * @param string $column
+     * @param string $column The name of the column to search for
      *
      * @return array
      */
@@ -324,8 +332,8 @@ class Database extends SchemaAbstract implements DatabaseInterface
     {
         return sql()->listKeyValue('SELECT `INFORMATION_SCHEMA`.`COLUMNS`.`TABLE_NAME` 
                                     FROM   `INFORMATION_SCHEMA`.`COLUMNS` 
-                                    WHERE  `INFORMATION_SCHEMA`.`COLUMNS``COLUMN_NAME` = :column
-                                    AND    `INFORMATION_SCHEMA`.`COLUMNS``TABLE_SCHEMA` = DATABASE()', [
+                                    WHERE  `INFORMATION_SCHEMA`.`COLUMNS`.`COLUMN_NAME` = :column
+                                    AND    `INFORMATION_SCHEMA`.`COLUMNS`.`TABLE_SCHEMA` = DATABASE()', [
                                         ':column' => $column,
         ]);
     }

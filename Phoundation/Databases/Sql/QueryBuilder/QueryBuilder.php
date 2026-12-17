@@ -78,19 +78,17 @@ class QueryBuilder extends QueryObject implements QueryBuilderInterface
 
         if ($identifiers) {
             foreach ($identifiers as $key => $value) {
-                // Make sure that the identifier column contains a table to avoid ambiguous columns
-                if (!str_contains($key, '.')) {
+                // Make sure that the identifier column has a table to avoid ambiguous columns. Quoting is done by renderComparison()
+                if (str_contains($key, '.')) {
+                    [$table, $column] = explode('.', $key, 2);
+
+                } else {
                     // This key contains no table, default to the first FROM table
-                    $key = $this->getFrom() . '.' . $key;
+                    $table  = $this->getFrom();
+                    $column = $key;
                 }
 
-                $key    = str_replace('.'    , '`.`', $key);
-                $key    = str_replace('``.``', '`.`', $key);
-                $key    = Strings::ensureBeginsWith($key, '`');
-                $key    = Strings::ensureEndsWith($key, '`');
-                $where  = QueryBuilder::renderComparison(null, $key, $value, $this->bound_variables, $like, $negative);
-
-                $this->addWhere($where);
+                $this->addWhere(QueryBuilder::renderComparison($table, $column, $value, $this->bound_variables, $like, $negative));
             }
         }
 
@@ -142,7 +140,7 @@ class QueryBuilder extends QueryObject implements QueryBuilderInterface
             $bound_variables = array_merge($bound_variables ?? [], $in);
 
             // Add the query section
-            return $column . ' ' . ($negative ? 'NOT IN ' : 'IN ') . '(' . implode(',', array_keys($in)) . ')';
+            return static::getQuotedTableColumnQueryPart($table, $column) . ' ' . ($negative ? 'NOT IN ' : 'IN ') . '(' . implode(',', array_keys($in)) . ')';
         }
 
         return QueryBuilder::renderComparisonScalar($table, $column, $value, $bound_variables, $like, $negative, $counter);
@@ -152,6 +150,8 @@ class QueryBuilder extends QueryObject implements QueryBuilderInterface
     /**
      * Returns `$table`.`$column` or `$column` if table is empty
      *
+     * Quotes are only added where missing, so already quoted table and column names are not quoted twice
+     *
      * @param string|null $table  The name for the table
      * @param string      $column The name for the column
      *
@@ -159,14 +159,18 @@ class QueryBuilder extends QueryObject implements QueryBuilderInterface
      */
     public static function getQuotedTableColumnQueryPart(?string $table, string $column): string
     {
-        return concat_if_not_empty(Strings::quote($table, '`'), '.') . Strings::quote($column, '`');
+        if ($table) {
+            return QueryBuilder::ensureQuotes($table) . '.' . QueryBuilder::ensureQuotes($column);
+        }
+
+        return QueryBuilder::ensureQuotes($column);
     }
 
 
     /**
      * Builds a comparison section for the specified column / value, but value must be scalar
      *
-     * @param string                     $table            The table to build the query part for
+     * @param string|null                $table            The table to build the query part for. If NULL, only the column is used
      * @param string                     $column           The column to build the query part for
      * @param string|float|int|bool|null $value            The value to build the query part with
      * @param array|null                 $execute          The query execution variables. Passed by reference as it will modify the array
@@ -176,7 +180,7 @@ class QueryBuilder extends QueryObject implements QueryBuilderInterface
      *
      * @return string|null
      */
-    protected static function renderComparisonScalar(string $table, string $column, string|float|int|bool|null $value, ?array &$execute, bool $like = false, bool $negative = false, ?int $counter = null): ?string
+    protected static function renderComparisonScalar(?string $table, string $column, string|float|int|bool|null $value, ?array &$execute, bool $like = false, bool $negative = false, ?int $counter = null): ?string
     {
         if ($value === false) {
             // This column should not be processed at all
