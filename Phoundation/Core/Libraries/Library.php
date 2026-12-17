@@ -22,6 +22,7 @@ use Phoundation\Core\Enums\EnumLibraryType;
 use Phoundation\Core\Libraries\Exception\LibrariesException;
 use Phoundation\Core\Libraries\Exception\LibrariesInitException;
 use Phoundation\Core\Libraries\Exception\LibraryExistsException;
+use Phoundation\Core\Libraries\Exception\LibraryNotExistsException;
 use Phoundation\Core\Libraries\Interfaces\LibraryInterface;
 use Phoundation\Core\Libraries\Interfaces\UpdatesInterface;
 use Phoundation\Core\Log\Log;
@@ -381,45 +382,74 @@ class Library implements LibraryInterface
         }
 
         // Done, return the library as an object
-        return Library::get($name);
+        return new static(DIRECTORY_ROOT . $type->value . $name);
     }
 
 
     /**
-     * Returns a new Library object for the specified library
+     * Returns a new Library object for the specified vendor and library
      *
-     * @param string $name
+     * System libraries have the vendor "system", plugin libraries have the name of their vendor directory as vendor. Vendor and library names are
+     * case-insensitive
+     *
+     * @param string $vendor The vendor of the library, like "system" or "medinet"
+     * @param string $name   The name of the library, like "security" or "network"
      *
      * @return LibraryInterface
      */
-    public static function get(string $name): LibraryInterface
+    public static function get(string $vendor, string $name): LibraryInterface
     {
-        if (str_contains($name, '/')) {
-            // This is TYPE/NAME
-            $type = Strings::until($name, '/');
-            $name = Strings::from($name, '/');
-
-            switch ($type) {
-                case 'system':
-                    // no break
-
-                case 'plugin':
-                    // no break
-
-                case 'template':
-                    break;
-
-                default:
-                    throw new OutOfBoundsException(tr('Unknown library type "" specified, please specify one of "system", "plugin", or "template"', [
-                        ':type' => $type,
-                    ]));
-            }
+        if (strtolower($vendor) === 'system') {
+            $directory = Libraries::CLASS_DIRECTORY_SYSTEM;
 
         } else {
-            $type = null;
+            $directory = static::findSubdirectory(Libraries::CLASS_DIRECTORY_PLUGINS, $vendor);
         }
 
-        return Libraries::findLibrary($name, (($type === 'system') or ($type === null)), (($type === 'plugin') or ($type === null)), (($type === 'template') or ($type === null)));
+        if ($directory) {
+            $directory = static::findSubdirectory($directory, $name);
+        }
+
+        if ($directory) {
+            return new static(new PhoDirectory($directory, PhoRestrictions::newReadonly(DIRECTORY_ROOT)));
+        }
+
+        throw LibraryNotExistsException::new(tr('The specified library ":vendor/:library" does not exist', [
+            ':vendor'  => $vendor,
+            ':library' => $name,
+        ]))->makeWarning();
+    }
+
+
+    /**
+     * Returns the subdirectory of the specified directory that matches the specified name case-insensitively
+     *
+     * @param string $directory The directory to search in
+     * @param string $name      The name of the subdirectory to find
+     *
+     * @return string|null The full path of the subdirectory with a trailing slash, or NULL if it does not exist
+     */
+    public static function findSubdirectory(string $directory, string $name): ?string
+    {
+        $directory = Strings::slash($directory);
+
+        if (!is_dir($directory)) {
+            return null;
+        }
+
+        foreach (scandir($directory) as $entry) {
+            if ($entry[0] === '.') {
+                continue;
+            }
+
+            if (strtolower($entry) === strtolower($name)) {
+                if (is_dir($directory . $entry)) {
+                    return $directory . $entry . '/';
+                }
+            }
+        }
+
+        return null;
     }
 
 

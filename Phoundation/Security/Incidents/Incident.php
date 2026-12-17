@@ -316,11 +316,11 @@ class Incident extends DataEntryCore implements IncidentInterface
     {
         $severity = strtolower($this->getSeverity());
 
-        if (!Library::get('system/security')->supportsDataEntries()) {
+        if (!Library::get('system', 'security')->supportsDataEntries()) {
             // Init is running and the database version is too low for the Incident DataEntry (not all currently required columns are available yet). Writing
             // would fail and hide the original problem, so log the incident instead
             Log::warning(ts('Not saving Incident to database, init is running and library "system/security" has not yet reached init version ":version" which the Incident DataEntry requires. Logging incident ":title" instead: :body', [
-                ':version' => Library::get('system/security')->getDataEntryAvailableFromVersion(),
+                ':version' => Library::get('system', 'security')->getDataEntryAvailableFromVersion(),
                 ':title'   => $this->getTitle(),
                 ':body'    => $this->getBody(),
             ]));
@@ -388,7 +388,7 @@ class Incident extends DataEntryCore implements IncidentInterface
      */
     public static function canNotify(): bool
     {
-        return Library::get('system/notifications')->supportsDataEntries();
+        return Library::get('system', 'notifications')->supportsDataEntries();
     }
 
 

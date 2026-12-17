@@ -659,66 +659,40 @@ class Libraries
 
 
     /**
-     * Returns the path for the specified library
+     * Returns all libraries with the specified name, from all vendors
      *
-     * @note If the specified library exists both as a system library and a plugin, an OutOfBoundsException exception
-     *       will be thrown
+     * Returns an empty array if no library with the specified name exists
      *
-     * @param string $library
-     * @param bool   $system
-     * @param bool   $plugin
-     * @param bool   $template
+     * @param string $name The name of the library, like "network"
      *
-     * @return Library
+     * @return array The Library objects with the specified name, with their vendors as keys
      */
-    public static function findLibrary(string $library, bool $system = true, bool $plugin = true, bool $template = true): Library
+    public static function find(string $name): array
     {
-        $return      = null;
-        $directories = [];
+        $return    = [];
+        $directory = Library::findSubdirectory(static::CLASS_DIRECTORY_SYSTEM, $name);
 
-        if ($system) {
-            $directories[] = static::CLASS_DIRECTORY_SYSTEM;
+        if ($directory) {
+            $return['system'] = new Library(new PhoDirectory($directory, PhoRestrictions::newReadonly(DIRECTORY_ROOT)));
         }
 
-        if ($plugin) {
-            $directories[] = static::CLASS_DIRECTORY_PLUGINS;
-        }
-
-        if ($template) {
-            $directories[] = static::CLASS_DIRECTORY_TEMPLATES;
-        }
-
-        if (empty($directories)) {
-            throw new OutOfBoundsException(tr('Neither system not plugin nor template paths specified to search'));
-        }
-
-        $library = Strings::capitalize($library);
-
-        // Library must exist in either SYSTEM or PLUGINS paths
-        foreach ($directories as $directory) {
-            $directory = Strings::slash($directory);
-
-            // Library must exist and be a directory
-            if (file_exists($directory . $library)) {
-                if (is_dir($directory . $library)) {
-                    if ($return) {
-                        throw new OutOfBoundsException(tr('The specified library ":library" is both a system library and a plugin', [
-                            ':library' => $library,
-                        ]));
-                    }
-
-                    $return = new Library(new PhoDirectory($directory . $library, PhoRestrictions::newReadonly($directory)));
-                }
-            }
-        }
-
-        if ($return) {
+        if (!is_dir(static::CLASS_DIRECTORY_PLUGINS)) {
             return $return;
         }
 
-        throw NotExistsException::new(tr('The specified library ":library" does not exist', [
-            ':library' => $library,
-        ]))->makeWarning();
+        foreach (scandir(static::CLASS_DIRECTORY_PLUGINS) as $vendor) {
+            if ($vendor[0] === '.') {
+                continue;
+            }
+
+            $directory = Library::findSubdirectory(static::CLASS_DIRECTORY_PLUGINS . $vendor, $name);
+
+            if ($directory) {
+                $return[strtolower($vendor)] = new Library(new PhoDirectory($directory, PhoRestrictions::newReadonly(DIRECTORY_ROOT)));
+            }
+        }
+
+        return $return;
     }
 
 

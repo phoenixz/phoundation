@@ -26,7 +26,8 @@ use Phoundation\Utils\Numbers;
 use Phoundation\Utils\Strings;
 
 
-CliDocumentation::setUsage('./pho libraries info LIBRARY_NAME');
+CliDocumentation::setUsage('./pho libraries stats VENDOR/LIBRARY[,VENDOR/LIBRARY,...]
+./pho libraries stats system/core,medinet/network');
 
 CliDocumentation::setHelp('The libraries info script will show detailed information about the specified library');
 
@@ -34,7 +35,7 @@ CliDocumentation::setHelp('The libraries info script will show detailed informat
 // Validate arguments
 $argv = ArgvValidator::new()
                      ->select('-t,--type,--types', true)->isOptional(null)->isName()
-                     ->select('library')->isOptional(null)->hasMaxCharacters(64)->sanitizeForceArray()->forEachField()->isName()
+                     ->select('library')->isOptional(null)->hasMaxCharacters(64)->sanitizeForceArray()->forEachField()->matchesRegex('/^[a-z0-9-_]+\/[a-z0-9-_]+$/i')
                      ->validate();
 
 
@@ -45,7 +46,7 @@ if ($argv['library']) {
     }
 
     foreach ($argv['library'] as $library) {
-        $library    = Library::get($library);
+        $library    = Library::get(Strings::until($library, '/'), Strings::from($library, '/'));
         $statistics = $library->getPhpStatistics();
 
         Log::cli(CliColor::apply(Strings::size(tr('Name:')       , 28), 'white') . ' ' . $library->getName());

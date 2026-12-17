@@ -43,7 +43,7 @@ CliDocumentation::setAutoComplete([
 CliDocumentation::setUsage('./pho project init [OPTIONS]
 ./pho project init --drop
 ./pho project init --import
-./pho project init --version "core/0.0.5,"');
+./pho project init --set-version "system/core/0.0.5,medinet/network/0.8.0"');
 
 CliDocumentation::setHelp('This command allows you to setup a new project
 
@@ -80,8 +80,8 @@ ARGUMENTS
 
 [-c, --comments COMMENTS]               The optional comments to add in the versions table about this init
 
-[-v, --set-version [NAME/VERSION],      Will update the specified libraries to the specified version before
-                   [NAME/VERSION], ...] initialization is executed. This is useful to re-run a specific version update');
+[-v, --set-version VENDOR/NAME/VERSION  Will update the specified libraries to the specified version before
+     [,VENDOR/NAME/VERSION, ...]]       initialization is executed. This is useful to re-run a specific version update');
 
 
 // Get command line arguments
@@ -96,7 +96,7 @@ $argv = ArgvValidator::new()
                      ->select('-p,--plugins')->isOptional(false)->isBoolean()
                      ->select('-s,--system')->isOptional(false)->isBoolean()
                      ->select('-t,--templates')->isOptional(false)->isBoolean()
-                     ->select('-v,--set-version', true)->isOptional()->hasMaxCharacters(2048)->sanitizeForceArray()->forEachField()->matchesRegex('/^[a-z0-9-_]+\/v?\d{1,4}\.\d{1,4}\.\d{1,4}$/i')
+                     ->select('-v,--set-version', true)->isOptional()->hasMaxCharacters(2048)->sanitizeForceArray()->forEachField()->matchesRegex('/^[a-z0-9-_]+\/[a-z0-9-_]+\/v?\d{1,4}\.\d{1,4}\.\d{1,4}$/i')
                      ->validate();
 
 
@@ -110,11 +110,13 @@ if ($argv['drop']) {
 if ($argv['set_version']) {
     foreach ($argv['set_version'] as $lib_version) {
         $lib_version = strtolower($lib_version);
-        $library     = Strings::until($lib_version, '/');
-        $version     = Strings::from($lib_version, '/');
+        $vendor      = Strings::until($lib_version, '/');
+        $library     = Strings::from($lib_version, '/');
+        $version     = Strings::from($library, '/');
         $version     = Strings::from($version, 'v');
+        $library     = Strings::until($library, '/');
 
-        Library::get($library)->setVersion($version);
+        Library::get($vendor, $library)->setVersion($version);
     }
 }
 
