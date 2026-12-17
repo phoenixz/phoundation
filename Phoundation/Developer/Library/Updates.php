@@ -21,18 +21,18 @@ namespace Phoundation\Developer\Library;
 class Updates extends \Phoundation\Core\Libraries\Updates
 {
     /**
-     * The current version for this library
+     * Returns the current code version for this library
      *
      * @return string
      */
     public function version(): string
     {
-        return '0.9.5';
+        return '0.9.6';
     }
 
 
     /**
-     * The list of version updates available for this library
+     * Registers all init updates available for this library
      *
      * @return void
      */
@@ -167,12 +167,20 @@ class Updates extends \Phoundation\Core\Libraries\Updates
             // Fix indices on developer_repositories table
             $_table = sql()->getSchemaObject()->getTableObject('developer_repositories');
 
-            if (!$_table->indexExists(' modified_by')) {
+            if ($_table->indexExists(' modified_by')) {
                 $_table->getAlterObject()->dropIndex(' modified_by');
             }
 
             if (!$_table->indexExists('modified_by')) {
                 $_table->getAlterObject()->addIndex('KEY `modified_by` (`modified_by`)');
+            }
+
+        })->addUpdate('0.9.6', function () {
+            // Version 0.9.5 had an inverted check and never dropped the misnamed " modified_by" index on databases where it existed
+            $_table = sql()->getSchemaObject()->getTableObject('developer_repositories');
+
+            if ($_table->indexExists(' modified_by')) {
+                $_table->getAlterObject()->dropIndex(' modified_by');
             }
         });
     }
